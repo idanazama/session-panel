@@ -188,7 +188,11 @@ static unsafe class Mac
         if (center != 0) Send(center, Sel("removeDeliveredNotificationsWithIdentifiers:"), Send(Class("NSArray"), Sel("arrayWithObject:"), Text(id)));
     }
 
-    [UnmanagedCallersOnly] static void OnAnswer(nint block, byte allowed, nint error) { if (error != 0) Program.Log(new InvalidOperationException("Notifications: " + Read(error))); }
+    [UnmanagedCallersOnly]
+    static void OnAnswer(nint block, byte allowed, nint error)
+    {
+        if (error != 0 && Send(error, Sel("code")) != 1) Program.Log(new InvalidOperationException("Notifications: " + Read(error))); // 1: the user did not allow them
+    }
 
     [UnmanagedCallersOnly]
     static void OnClicked(nint self, nint selector, nint from, nint response, nint done)

@@ -13,7 +13,15 @@ For someone with a Mac and the Claude desktop app who wants to help. Give this p
 
 Use the way that the person who sent you this page chose. If they did not say, use A.
 
-**A. Build it here.** Needs the [.NET SDK 10](https://dotnet.microsoft.com/download/dotnet/10.0) from Microsoft. Check with `dotnet --list-sdks`, and install it only if it is missing **(ask)**.
+**A. Build it here.** This needs the .NET SDK 10 from Microsoft. Check with `dotnet --list-sdks`. If it is missing, get it into a folder of its own **(ask)**. It needs no administrator, and it can be deleted at the end:
+
+```bash
+curl -sSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
+bash /tmp/dotnet-install.sh --channel 10.0 --install-dir ~/session-panel-dotnet
+export DOTNET_ROOT=~/session-panel-dotnet PATH=~/session-panel-dotnet:$PATH
+```
+
+Then build. It takes about a minute:
 
 ```bash
 git clone --branch mac https://github.com/idanazama/session-panel.git
@@ -29,7 +37,7 @@ The app is now `dist/Session Panel.app`.
 ## 2. Open it
 
 1. Copy the app to the Applications folder **(ask)** and open it: `open "/Applications/Session Panel.app"`
-2. macOS asks if Session Panel may send notifications. The person should choose **Allow**.
+2. macOS asks if Session Panel may send notifications. The person should choose **Allow**. If they missed the question: **System Settings > Notifications > Session Panel**.
 3. Run the check and copy all of its lines into the report. It prints no names:
 
 ```bash
@@ -42,7 +50,7 @@ Ask the person these questions, one by one, and write down each answer.
 
 | # | Do this | It is right when |
 |---|---|---|
-| 1 | Look at the panel | It shows your sessions, with sharp text and rounded corners |
+| 1 | Look at the panel | It shows your sessions, with sharp text and rounded corners. All titles start at the left, also in Hebrew |
 | 2 | Compare it with the list in Claude | Waiting, working and finished sessions are in the right list |
 | 3 | Click a session | It opens in Claude |
 | 4 | Click another app | The panel stays on top of it |
@@ -110,5 +118,5 @@ What felt wrong or strange: <in the words of the person>
 Click **Quit** in the settings of the panel, then **(ask)**:
 
 ```bash
-rm -rf "/Applications/Session Panel.app" ~/Library/Application\ Support/SessionPanel ~/Library/LaunchAgents/io.github.idanazama.sessionpanel.plist
+rm -rf "/Applications/Session Panel.app" ~/Library/Application\ Support/SessionPanel ~/Library/LaunchAgents/io.github.idanazama.sessionpanel.plist ~/session-panel-dotnet
 ```

@@ -25,7 +25,12 @@ public sealed record RowView(
     // Any Hebrew or Arabic letter makes the line right to left; a purely English one is cut at its end and not at its start.
     static bool Rtl(string? s) => s?.Any(c => c is >= '\u0590' and <= '\u08FF') ?? true;
     static FlowDirection Flow(string? s) => Rtl(s) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
-    static TextAlignment Align(string? s) => Rtl(s) ? TextAlignment.Right : TextAlignment.Left; // the left side of the row either way
+    // The left side of the row, also for Hebrew. WPF turns the sides around in text that runs from the right; the Mac version does not.
+#if MAC
+    static TextAlignment Align(string? s) => TextAlignment.Left;
+#else
+    static TextAlignment Align(string? s) => Rtl(s) ? TextAlignment.Right : TextAlignment.Left;
+#endif
 }
 
 /// <summary>Kind is null for the pinned section. Open is null for a section that cannot be folded.</summary>
