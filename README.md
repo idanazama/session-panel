@@ -6,7 +6,7 @@ See which Claude Code session needs you. A small window for Windows and Mac that
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
-https://github.com/user-attachments/assets/b90753f4-2cd9-4565-920f-20997e4cf081
+https://github.com/user-attachments/assets/b7e04520-6179-4d1f-8efa-ed346b2892f3
 
 Turn the sound on to hear the explanation. The sessions in the video are examples. If it does not play here, [open the file](docs/session-panel.mp4).
 
