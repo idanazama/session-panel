@@ -123,6 +123,7 @@ public partial class PanelWindow : Window
     {
         var keep = state.Pins.ToHashSet();
         (sessions, live) = await Task.Run(() => store.Read(keep));
+        if (state.Follow(sessions, live, DateTimeOffset.Now)) state.Save();
         // The first time everything Claude remembers is taken in, so that "back" works at once.
         if (history.Here is null)
             foreach (var s in sessions.Where(s => !s.Archived && s.Focused > 0).OrderBy(s => s.Focused)) history.See(s.Id, DateTimeOffset.Now);

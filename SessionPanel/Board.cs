@@ -7,13 +7,16 @@ namespace SessionPanel;
 
 public enum Kind { Ask, Run, Done }
 
-/// <summary>The few fields the panel needs from one of Claude's session files. Times are Unix milliseconds.</summary>
+/// <summary>
+/// The few fields the panel needs from one of Claude's session files. Times are Unix milliseconds.
+/// GoesOn: its last turn left something running. Visited: another session wrote to it at least once.
+/// </summary>
 public sealed record Session(
     string Id, string Title, string? Question, long Edge, long Focused, long Activity,
-    bool Archived, bool Scheduled, bool Child);
+    bool Archived, bool Scheduled, bool Child, bool GoesOn = false, bool Visited = false);
 
-/// <summary>What the session's running process says about itself: busy, waiting or idle.</summary>
-public sealed record Live(string Status, long At, string? WaitingFor);
+/// <summary>What the session's running process says about itself: busy, waiting, idle, or gone when it ended without a word. PromptedAt is when the user last wrote to it.</summary>
+public sealed record Live(string Status, long At, string? WaitingFor, int Pid = 0, long PromptedAt = 0);
 
 /// <summary>At is when it last spoke. Recent is that or the time the user added it, whichever is later.</summary>
 public sealed record Row(Session S, Kind Kind, string? Question, long At, long Recent, bool Pinned, bool Starred, bool Unread);
@@ -21,6 +24,8 @@ public sealed record Row(Session S, Kind Kind, string? Question, long At, long R
 public static partial class Board
 {
     static readonly TimeSpan AlertWindow = TimeSpan.FromMinutes(10);
+    // A task in the background leaves its process idle. The word of the last turn that the work goes on can also stay behind, so it holds for a while only.
+    static readonly TimeSpan BackgroundWindow = TimeSpan.FromHours(2);
 
     public static Row? Classify(Session s, Live? live, bool pinned, long? dismissedAt, DateTimeOffset now,
         int askDays = 7, int doneDays = 1, bool starred = false, long? addedAt = null)
@@ -29,8 +34,8 @@ public static partial class Board
         if (s.Archived || (s.Scheduled && !chosen)) return null;
 
         bool waiting = live?.Status == "waiting";
-        bool busy = live?.Status == "busy";
-        string? question = waiting ? WaitText(live!.WaitingFor) : busy ? null : s.Question;
+        bool busy = live?.Status == "busy" || (s.GoesOn && live?.Status == "idle" && s.Edge >= Ms(now - BackgroundWindow));
+        string? question = waiting ? WaitText(live!.WaitingFor) : live?.Status == "busy" ? null : s.Question;
         long at = waiting ? live!.At : s.Edge > 0 ? s.Edge : s.Activity; // a session in its first turn has no edge yet
         long recent = Math.Max(at, addedAt ?? 0); // adding a session counts as activity: it leaves the panel as late as a new one
         bool ask = question is not null && (waiting || pinned || recent >= Ms(now.AddDays(-askDays)));
@@ -39,10 +44,13 @@ public static partial class Board
         if (dismissedAt is long d && !(ask && at > d)) return null;
 
         // Sessions an agent started report to the session that started them, so they show only when they need a person.
+        // Where other sessions write too, activity does not mean that the user is in it: only what they added or wrote counts.
+        bool fresh = Math.Max(s.Visited ? 0 : s.Activity, addedAt ?? 0) >= Ms(now.AddDays(-doneDays));
+        bool mine = chosen || !s.Child;
         Kind? kind =
             ask ? Kind.Ask :
-            busy && (chosen || !s.Child) ? Kind.Run :
-            pinned || ((chosen || !s.Child) && Math.Max(s.Activity, addedAt ?? 0) >= Ms(now.AddDays(-doneDays))) ? Kind.Done :
+            busy && mine && (pinned || fresh || !s.Visited) ? Kind.Run :
+            pinned || (mine && fresh) ? Kind.Done :
             null;
 
         return kind is Kind k ? new Row(s, k, ask ? question : null, at, recent, pinned, starred, s.Edge > s.Focused) : null;
@@ -87,14 +95,15 @@ public static partial class Board
 
         string? title = null, question = null;
         long edge = 0, focused = 0, activity = 0;
-        bool archived = false, scheduled = false, spawned = false, fork = false;
+        bool archived = false, scheduled = false, spawned = false, fork = false, goesOn = false, visited = false;
         while (r.Read() && r.TokenType == JsonTokenType.PropertyName)
         {
             if (r.ValueTextEquals("title"u8)) title = Text(ref r);
             else if (r.ValueTextEquals("lastTurnEdgeAt"u8)) edge = Number(ref r);
             else if (r.ValueTextEquals("lastFocusedAt"u8)) focused = Number(ref r);
             else if (r.ValueTextEquals("lastActivityAt"u8)) activity = Number(ref r);
-            else if (r.ValueTextEquals("isArchived"u8)) { r.Read(); archived = r.TokenType == JsonTokenType.True; r.Skip(); }
+            else if (r.ValueTextEquals("isArchived"u8)) archived = Yes(ref r);
+            else if (r.ValueTextEquals("peerMessaged"u8)) visited = Yes(ref r);
             else if (r.ValueTextEquals("scheduledTaskId"u8)) scheduled = Text(ref r) is not null;
             else if (r.ValueTextEquals("forkedFromSessionId"u8)) fork = Text(ref r) is not null;
             else if (r.ValueTextEquals("spawnedFrom"u8)) { r.Read(); spawned = r.TokenType == JsonTokenType.StartObject; r.Skip(); }
@@ -103,11 +112,13 @@ public static partial class Board
                 r.Read();
                 if (r.TokenType != JsonTokenType.StartObject) { r.Skip(); continue; }
                 while (r.Read() && r.TokenType == JsonTokenType.PropertyName)
-                    if (r.ValueTextEquals("needs_action"u8)) question = Text(ref r); else r.Skip();
+                    if (r.ValueTextEquals("needs_action"u8)) question = Text(ref r);
+                    else if (r.ValueTextEquals("goes_on"u8)) goesOn = Yes(ref r);
+                    else r.Skip();
             }
             else r.Skip();
         }
-        return new Session(id, Clean(title) ?? "Untitled session", Clean(question), edge, focused, activity, archived, scheduled, spawned && !fork);
+        return new Session(id, Clean(title) ?? "Untitled session", Clean(question), edge, focused, activity, archived, scheduled, spawned && !fork, goesOn, visited);
     }
 
     static string? Text(ref Utf8JsonReader r)
@@ -116,6 +127,14 @@ public static partial class Board
         if (r.TokenType == JsonTokenType.String) return r.GetString();
         r.Skip();
         return null;
+    }
+
+    static bool Yes(ref Utf8JsonReader r)
+    {
+        r.Read();
+        bool yes = r.TokenType == JsonTokenType.True;
+        r.Skip();
+        return yes;
     }
 
     static long Number(ref Utf8JsonReader r)
@@ -151,6 +170,9 @@ public sealed class SessionStore(string roaming, string local)
     static readonly string LiveDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "sessions");
 
+    // The files are in account\organization. Deeper folders hold other records with the same names.
+    static readonly EnumerationOptions TwoDeep = new() { RecurseSubdirectories = true, MaxRecursionDepth = 2 };
+
     readonly Dictionary<string, (DateTime Written, Session? Session)> cache = [];
     byte[] buffer = [];
 
@@ -185,7 +207,7 @@ public sealed class SessionStore(string roaming, string local)
         var oldest = DateTime.UtcNow - FileWindow;
         foreach (var dir in SessionsDirs())
         {
-            foreach (var f in new DirectoryInfo(dir).EnumerateFiles("local_*.json", SearchOption.AllDirectories))
+            foreach (var f in new DirectoryInfo(dir).EnumerateFiles("local_*.json", TwoDeep))
             {
                 var id = Path.GetFileNameWithoutExtension(f.Name);
                 if (f.LastWriteTimeUtc < oldest && !keep.Contains(id)) continue;
@@ -199,7 +221,10 @@ public sealed class SessionStore(string roaming, string local)
                     seen[id] = (c.Written, session);
             }
         }
-        return ([.. seen.Values.Select(s => s.Session)], ReadLive());
+        var live = ReadLive();
+        foreach (var (id, l) in live.ToList()) // for an idle one the process matters only when something should still run in it
+            if (l.Status == "idle" && seen.TryGetValue(id, out var s) && s.Session.GoesOn && !IsClaude(l.Pid)) live[id] = l with { Status = "gone" };
+        return ([.. seen.Values.Select(s => s.Session)], live);
     }
 
     bool TryRead(string path, string id, out Session? session)
@@ -231,9 +256,9 @@ public sealed class SessionStore(string roaming, string local)
                 v = JsonSerializer.Deserialize<LiveFile>(stream, JsonSerializerOptions.Web);
             }
             catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { continue; }
-            if (v is not { HostSessionId: { } id, Status: "busy" or "waiting" } || !IsClaude(v.Pid)) continue;
+            if (v is not { HostSessionId: { } id, Status: "busy" or "waiting" or "idle" } || (v.Status != "idle" && !IsClaude(v.Pid))) continue;
             if (!live.TryGetValue(id, out var other) || other.At < v.StatusUpdatedAt)
-                live[id] = new(v.Status, v.StatusUpdatedAt, v.WaitingFor);
+                live[id] = new(v.Status, v.StatusUpdatedAt, v.WaitingFor, v.Pid, v.PromptedAt);
         }
         return live;
     }
@@ -249,7 +274,7 @@ public sealed class SessionStore(string roaming, string local)
         catch (Exception e) when (e is ArgumentException or InvalidOperationException) { return false; }
     }
 
-    sealed record LiveFile(int Pid, string? HostSessionId, string? Status, long StatusUpdatedAt, string? WaitingFor);
+    sealed record LiveFile(int Pid, string? HostSessionId, string? Status, long StatusUpdatedAt, string? WaitingFor, long PromptedAt);
 }
 
 public enum Notify { Off, Starred, All }
@@ -262,7 +287,7 @@ public sealed class PanelState
     public HashSet<string> Pins { get; set; } = [];
     /// <summary>First in their list. A star keeps nothing on the panel, and outlives a removal.</summary>
     public HashSet<string> Stars { get; set; } = [];
-    /// <summary>When the user added a session that the rules had left out.</summary>
+    /// <summary>When the user added a session with the shortcut, or last wrote to it.</summary>
     public Dictionary<string, long> Added { get; set; } = [];
     public Dictionary<string, long> Dismissed { get; set; } = [];
     /// <summary>Screen pixels, because WPF units mean a different place on a monitor with another scale.</summary>
@@ -318,6 +343,31 @@ public sealed class PanelState
             file.Flush(flushToDisk: true);
         }
         File.Move(temp, FilePath, overwrite: true);
+    }
+
+    /// <summary>
+    /// What the user writes to belongs on the panel, whoever started it, and also after a removal. A message from another
+    /// session adds nothing, but a session that is on the panel stays while it is active. True when there is something to save.
+    /// </summary>
+    public bool Follow(IEnumerable<Session> sessions, IReadOnlyDictionary<string, Live> live, DateTimeOffset now)
+    {
+        const long Hour = 3_600_000;
+        bool changed = false;
+        foreach (var (id, l) in live)
+            if (l.PromptedAt > Math.Max(Added.GetValueOrDefault(id), Dismissed.GetValueOrDefault(id)))
+            {
+                Added[id] = l.PromptedAt;
+                Dismissed.Remove(id);
+                changed = true;
+            }
+        var shown = now.AddDays(-DoneDays).ToUnixTimeMilliseconds();
+        foreach (var s in sessions)
+            if (s.Visited && Added.TryGetValue(s.Id, out var added) && added >= shown && s.Activity > added + Hour) // by the hour, to save rarely
+            {
+                Added[s.Id] = s.Activity;
+                changed = true;
+            }
+        return changed;
     }
 
     public void Add(string id) { Added[id] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(); Dismissed.Remove(id); Save(); }

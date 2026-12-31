@@ -10,7 +10,8 @@ Turn the sound on to hear the explanation. The sessions in the video are example
 
 ## What it does
 
-- **Shows every session by status:** waiting for you (with the question), working (the dot blinks), and finished. The list fills by itself.
+- **Shows every session by status:** waiting for you (with the question), working (the dot blinks, also while a task runs in the background), and finished.
+- **Fills by itself.** Write to a session and it comes to the panel, even if you removed it before. A session that only another session wakes up does not, unless it has a question for you.
 - **Opens a session with one click** in the Claude app.
 - **Goes back and forward** between the last sessions you were in.
 - **Pin** a session to keep it at the top. **Star** a session to put it first in its list.

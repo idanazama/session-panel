@@ -51,6 +51,36 @@ static class SelfTest
         Is(K(S(child: true), "busy"), null, "an agent's session that works is hidden");
         Is(K(S(q: "?", child: true)), Kind.Ask, "an agent's session that asks shows");
 
+        Is(K(S(1) with { GoesOn = true }, "idle"), Kind.Run, "a session whose task runs in the background is working");
+        Is(K(S(1, "?") with { GoesOn = true }, "idle"), Kind.Ask, "unless it asks something meanwhile");
+        Is(K(S(1) with { GoesOn = true }), Kind.Done, "without its process nothing runs any more");
+        Is(K(S(3) with { GoesOn = true }, "idle"), Kind.Done, "after two hours the word of a last turn no longer counts");
+        Is(K(S(1), "idle"), Kind.Done, "an idle session is finished");
+
+        Session visited = S(1) with { Visited = true };
+        Is(K(visited), null, "a session that another session woke does not come up by itself");
+        Is(K(visited, "busy"), null, "nor while it works");
+        Is(K(S(1, "?") with { Visited = true }), Kind.Ask, "but its question does");
+        Is(K(visited, pinned: true), Kind.Done, "and a pin keeps it");
+        Is(Added(visited, 2)?.Kind, Kind.Done, "it shows when the user wrote to it today");
+        Is(Added(visited, 25), null, "but not when that was yesterday");
+
+        PanelState Follow(PanelState state, Session s, double? wrote)
+        {
+            state.Follow([s], new Dictionary<string, Live> { [s.Id] = new("idle", 0, null, PromptedAt: wrote is double w ? Ago(w) : 0) }, Now);
+            return state;
+        }
+        bool Shows(PanelState state, Session s) => state.Rows([s], new Dictionary<string, Live>(), Now).Count == 1;
+        var agents = S(0.5, child: true);
+        Is(Shows(Follow(new(), agents, 0.6), agents), true, "what the user writes to is on the panel, also when an agent started it");
+        Is(Shows(Follow(new(), agents, null), agents), false, "a message from another session adds nothing");
+        Is(Shows(Follow(new() { Dismissed = { ["local_x"] = Ago(5) } }, agents, 0.6), agents), true, "writing to a removed session brings it back");
+        Is(Shows(Follow(new() { Dismissed = { ["local_x"] = Ago(0.1) } }, agents, 0.6), agents), false, "a removal after that holds");
+        Is(Follow(new(), agents, 0.6).Pins.Count, 0, "it is not pinned");
+        Is(Follow(new() { Added = { ["local_x"] = Ago(20) } }, visited, null).Added["local_x"], Ago(1), "a session on the panel stays while others keep it active");
+        Is(Follow(new() { Added = { ["local_x"] = Ago(30) } }, visited, null).Added["local_x"], Ago(30), "one that had left does not come back that way");
+        Is(new PanelState().Follow([agents], new Dictionary<string, Live>(), Now), false, "nothing new, nothing to save");
+
         Is(K(S(2, "?"), dismissed: 1), null, "a removed question stays away");
         Is(K(S(1, "?"), dismissed: 2), Kind.Ask, "a new question brings it back");
         Is(K(S(1), dismissed: 2), null, "new activity alone does not bring it back");
@@ -113,7 +143,10 @@ static class SelfTest
         Is(P("""{"x":{"title":"no","a":[1,{"title":"no"}]},"title":"yes","lastFocusedAt":5.0,"isArchived":true,"scheduledTaskId":null,"y":[]}"""),
             new Session(id, "yes", null, 0, 5, 0, true, false, false), "only the file's own fields count");
         Is(P("""{"title":"a","postTurnSummary":{"needs_action":"**x**\n `y`"}}""")?.Question, "x y", "Markdown is stripped");
+        Is(P("""{"title":"a","postTurnSummary":{"needs_action":"","goes_on":true}}""")?.GoesOn, true, "the summary says that the work goes on");
+        Is(P("""{"title":"a","postTurnSummary":{"needs_action":""}}""")?.GoesOn, false, "or says nothing about it");
         Is(P("""{"title":"a","postTurnSummary":{"needs_action":""}}""")?.Question, null, "an empty question is no question");
+        Is(P("""{"title":"a","peerMessaged":true}""")?.Visited, true, "the file says that another session wrote to it");
         Is(P("""{"title":"a","spawnedFrom":{},"forkedFromSessionId":"b"}""")?.Child, false, "a fork is the user's own session");
         Is(P("[]"), null, "a file of another shape is skipped");
         Is(P("{}", "local_x&calc"), null, "an unexpected id never reaches a link");
@@ -140,6 +173,9 @@ static class SelfTest
             Is(Titles(), "inside moved named package plain", "every folder Claude uses is read");
             Put(Path.Combine(roaming, "Claude"), 'c', "old", 9);
             Is(Titles(), "inside moved named package plain", "of two copies the one written last counts");
+            var queue = Directory.CreateDirectory(Path.Combine(roaming, "Claude", "claude-code-sessions", "account", "org", "waiting-input")).FullName;
+            File.WriteAllText(Path.Combine(queue, "local_b1234567-89ab-cdef-0123-456789abcdef.json"), """{"entries":[]}""");
+            Is(Titles(), "inside moved named package plain", "a message that waits in a queue is not a session");
         }
         finally { disk.Delete(recursive: true); }
 
