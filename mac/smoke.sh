@@ -22,6 +22,8 @@ session 4 "Rename the API fields" "Keep the old names too?" 0; sleep 6
 running "after a new question"; picture 2-new-question
 osascript -e 'tell application "System Events" to key code 18 using {control down, option down}' && sleep 3; picture 3-shortcut-folds
 osascript -e 'tell application "System Events" to key code 18 using {control down, option down}' && sleep 3; picture 4-shortcut-opens
+log show --last 1m --info --style compact --predicate 'eventMessage CONTAINS[c] "sessionpanel" AND process != "log"' > "$out/notifications.log" 2>&1
+grep -iE "usernot|NotificationCenter|ncprefs" "$out/notifications.log" | grep -iE "auth|allow|deni|request|sign|prompt|error" | cut -c1-330 | head -25
 ps -Ao pid,%cpu,rss,comm | grep '[S]essionPanel$'
 "/Applications/Session Panel.app/Contents/MacOS/SessionPanel" --check
 open "/Applications/Session Panel.app"; sleep 2; running "after opening it twice"; pgrep -x SessionPanel | wc -l

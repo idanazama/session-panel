@@ -67,6 +67,7 @@ public partial class PanelWindow : Window
         SetSize(state.Width ?? DefaultWidth, state.Height ?? double.NaN);
         SetCollapsed(state.Collapsed);
         if (state is { X: int x, Y: int y }) Position = new(x, y);
+        if (OperatingSystem.IsMacOS()) LetterSpacing = 0.3; // macOS adds this to small text by itself, and Avalonia does not
         Opened += OnFirstOpen;
         Mac.ListenToHotKeys(id => Dispatcher.UIThread.Post(() => { if (id == OpenId) Toggle(); else AddCurrent(); }));
         Mac.NotificationClicked = id => Dispatcher.UIThread.Post(() => OpenInClaude($"claude.ai/epitaxy/{id}"));
