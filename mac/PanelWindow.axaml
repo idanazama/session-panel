@@ -1,0 +1,393 @@
+<Window x:Class="SessionPanel.PanelWindow"
+        xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="using:SessionPanel"
+        Title="My sessions" WindowDecorations="None" CanResize="False" ShowInTaskbar="False" ShowActivated="False"
+        Topmost="True" SizeToContent="WidthAndHeight" TransparencyLevelHint="Transparent" Background="Transparent"
+        FontSize="13" Foreground="{DynamicResource Text}">
+  <Window.Resources>
+    <!-- Drawn on 24 x 24, from Lucide (ISC license, see LICENSE). -->
+    <StreamGeometry x:Key="Plus">M5 12h14M12 5v14</StreamGeometry>
+    <StreamGeometry x:Key="Minus">M5 12h14</StreamGeometry>
+    <StreamGeometry x:Key="Cross">M18 6L6 18M6 6l12 12</StreamGeometry>
+    <StreamGeometry x:Key="Left">M15 18l-6-6 6-6</StreamGeometry>
+    <StreamGeometry x:Key="Right">M9 18l6-6-6-6</StreamGeometry>
+    <StreamGeometry x:Key="Down">M6 9l6 6 6-6</StreamGeometry>
+    <StreamGeometry x:Key="Back">M12 19l-7-7 7-7M19 12H5</StreamGeometry>
+    <StreamGeometry x:Key="Gear">M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z</StreamGeometry>
+    <StreamGeometry x:Key="Star">M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z</StreamGeometry>
+    <StreamGeometry x:Key="PinIcon">M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4a1 1 0 0 1 1 1z</StreamGeometry>
+    <StreamGeometry x:Key="Broom">M16 22l-1-4M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233zM8 22l1-4</StreamGeometry>
+
+    <ControlTheme x:Key="Plain" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="FocusAdorner"><FocusAdornerTemplate>
+        <Border BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="6" Margin="1"/>
+      </FocusAdornerTemplate></Setter>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}"
+                            HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+        </Border>
+      </ControlTemplate></Setter>
+    </ControlTheme>
+
+    <!-- The drawing is in Tag, its size in FontSize, and what fills it in BorderBrush. -->
+    <ControlTheme x:Key="Icon" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="Width" Value="26"/>
+      <Setter Property="Height" Value="26"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="BorderBrush" Value="Transparent"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Background="{TemplateBinding Background}" CornerRadius="6">
+          <Viewbox Width="{TemplateBinding FontSize}" Height="{TemplateBinding FontSize}">
+            <Canvas Width="24" Height="24">
+              <Path Data="{TemplateBinding Tag}" Stroke="{TemplateBinding Foreground}" Fill="{TemplateBinding BorderBrush}"
+                    StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/>
+            </Canvas>
+          </Viewbox>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover">
+        <Setter Property="Background" Value="{DynamicResource Press}"/>
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      </Style>
+      <Style Selector="^:disabled"><Setter Property="Foreground" Value="{DynamicResource Quiet}"/></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Keys" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="DockPanel.Dock" Value="Right"/>
+      <Setter Property="Background" Value="{DynamicResource Press}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="Margin" Value="10,0,0,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border x:Name="Back" Background="Transparent" CornerRadius="5" Padding="2,4">
+          <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" HorizontalAlignment="Center"/>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
+      <Style Selector="^:checked">
+        <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        <Style Selector="^ /template/ Border#Back"><Setter Property="Background" Value="{DynamicResource Press}"/></Style>
+      </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Option" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="-4,2,-4,0"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Background="Transparent" Padding="4">
+          <DockPanel>
+            <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+              <Ellipse x:Name="Ring" Stroke="{DynamicResource Sub}" StrokeThickness="1.5"/>
+              <Ellipse x:Name="Mark" Width="8" Height="8" Fill="{DynamicResource Accent}" IsVisible="False"/>
+            </Grid>
+            <ContentPresenter DockPanel.Dock="Right" Content="{TemplateBinding Tag}" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            <ContentPresenter Content="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:checked">
+        <Style Selector="^ /template/ Ellipse#Ring"><Setter Property="Stroke" Value="{DynamicResource Accent}"/></Style>
+        <Style Selector="^ /template/ Ellipse#Mark"><Setter Property="IsVisible" Value="True"/></Style>
+      </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Swatch" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Grid Background="Transparent" Height="36">
+          <Ellipse x:Name="Ring" Width="32" Height="32" Stroke="Transparent" StrokeThickness="2"/>
+          <Ellipse Width="24" Height="24" Fill="{TemplateBinding Background}"/>
+        </Grid>
+      </ControlTemplate></Setter>
+      <Style Selector="^:pointerover /template/ Ellipse#Ring"><Setter Property="Stroke" Value="{DynamicResource Quiet}"/></Style>
+      <Style Selector="^:checked /template/ Ellipse#Ring"><Setter Property="Stroke" Value="{DynamicResource Text}"/></Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="6,0"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Border Background="Transparent" Padding="8,6">
+          <DockPanel>
+            <Border x:Name="Rail" DockPanel.Dock="Right" Width="34" Height="18" CornerRadius="9" Background="{DynamicResource Quiet}">
+              <Ellipse x:Name="Knob" Width="14" Height="14" Fill="{DynamicResource Bg}" HorizontalAlignment="Left" Margin="2,0"/>
+            </Border>
+            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+      </ControlTemplate></Setter>
+      <Style Selector="^:checked">
+        <Style Selector="^ /template/ Border#Rail"><Setter Property="Background" Value="{DynamicResource Accent}"/></Style>
+        <Style Selector="^ /template/ Ellipse#Knob"><Setter Property="HorizontalAlignment" Value="Right"/></Style>
+      </Style>
+    </ControlTheme>
+
+    <DataTemplate x:Key="RowTemplate" x:DataType="l:RowView">
+      <Grid Classes="row" Background="Transparent" Margin="6,0">
+        <Button Classes="main" Theme="{StaticResource Plain}" Padding="8,6" Click="OnOpen" KeyDown="OnRowKey"
+                AutomationProperties.Name="{Binding Spoken}" ToolTip.Tip="{Binding Tip}" ToolTip.ShowDelay="700">
+          <DockPanel>
+            <Ellipse Classes="dot" Classes.ask="{Binding IsAsk}" Classes.run="{Binding IsRun}" VerticalAlignment="Top" Margin="0,5,8,0"/>
+            <StackPanel>
+              <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Classes="when" Classes.run="{Binding Working}" Text="{Binding When}" FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <TextBlock Classes="title" Classes.strong="{Binding Strong}" Text="{Binding Title}" FlowDirection="{Binding TitleFlow}" TextAlignment="{Binding TitleAlign}"
+                           TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <TextBlock Text="{Binding Question}" FlowDirection="{Binding QuestionFlow}" TextAlignment="{Binding QuestionAlign}"
+                         IsVisible="{Binding Question, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" TextTrimming="WordEllipsis" LineHeight="17" MaxLines="2" Margin="0,1,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Button>
+        <Rectangle Fill="{DynamicResource Accent}" RadiusX="1.5" RadiusY="1.5" Width="3" HorizontalAlignment="Left" Margin="0,7" IsVisible="{Binding Here}" IsHitTestVisible="False"/>
+        <Border Classes="actions" Background="{DynamicResource Hover}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,2,4,0" Padding="6,0,0,0" CornerRadius="6">
+          <StackPanel Orientation="Horizontal">
+            <Button Classes.on="{Binding Starred}" Classes="star" Theme="{StaticResource Icon}" Tag="{StaticResource Star}" Click="OnStar"/>
+            <Button Classes.on="{Binding Pinned}" Classes="pin" Theme="{StaticResource Icon}" Tag="{StaticResource PinIcon}" Click="OnPin"/>
+            <Button Theme="{StaticResource Icon}" Tag="{StaticResource Cross}" Click="OnDismiss"
+                    ToolTip.Tip="Remove from the panel (the session stays in Claude)" AutomationProperties.Name="Remove from the panel"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SectionTemplate" x:DataType="l:SectionView">
+      <StackPanel Margin="0,0,0,4">
+        <DockPanel Margin="6,5,6,0">
+          <Button Classes="clean" DockPanel.Dock="Right" Theme="{StaticResource Icon}" Height="24" Tag="{StaticResource Broom}" Click="OnClean" IsVisible="{Binding CanClean}"
+                  ToolTip.Tip="Clean up this list" AutomationProperties.Name="{Binding Title, StringFormat='Clean up: {0}'}"/>
+          <Button Classes="head" Theme="{StaticResource Plain}" Click="OnFold" Padding="8,3" IsEnabled="{Binding Folds}" AutomationProperties.Name="{Binding Title}">
+            <DockPanel>
+              <Panel DockPanel.Dock="Right" IsVisible="{Binding Folds}" VerticalAlignment="Center">
+                <Viewbox Width="12" Height="12" IsVisible="{Binding !Closed}"><Canvas Width="24" Height="24"><Path Data="{StaticResource Down}" Stroke="{DynamicResource Sub}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"/></Canvas></Viewbox>
+                <Viewbox Width="12" Height="12" IsVisible="{Binding Closed}"><Canvas Width="24" Height="24"><Path Data="{StaticResource Right}" Stroke="{DynamicResource Sub}" StrokeThickness="2.2" StrokeLineCap="Round" StrokeJoin="Round"/></Canvas></Viewbox>
+              </Panel>
+              <Viewbox Width="12" Height="12" Margin="0,1,5,0" IsVisible="{Binding IsPinned}" VerticalAlignment="Center">
+                <Canvas Width="24" Height="24"><Path Data="{StaticResource PinIcon}" Stroke="{DynamicResource Accent}" Fill="{DynamicResource Accent}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"/></Canvas>
+              </Viewbox>
+              <TextBlock Classes="headtext" Classes.pinned="{Binding IsPinned}" Text="{Binding Title}" FontSize="12" LineHeight="18"/>
+            </DockPanel>
+          </Button>
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowTemplate}" Focusable="False"/>
+        <Button Classes="more" Theme="{StaticResource Plain}" Content="{Binding More}" Click="OnMore" Margin="6,0" Padding="24,4"
+                IsVisible="{Binding More, Converter={x:Static ObjectConverters.IsNotNull}}" FontSize="12" Foreground="{DynamicResource Sub}" HorizontalContentAlignment="Left" HorizontalAlignment="Stretch"/>
+      </StackPanel>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="Ellipse.dot">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="Fill" Value="{DynamicResource Quiet}"/>
+    </Style>
+    <Style Selector="Ellipse.dot.ask"><Setter Property="Fill" Value="{DynamicResource Ask}"/></Style>
+    <Style Selector="Ellipse.dot.run"><Setter Property="Fill" Value="{DynamicResource Run}"/></Style>
+    <Style Selector="Grid.dim Ellipse.dot.run"><Setter Property="Opacity" Value="0.25"/></Style>
+    <Style Selector="TextBlock.title.strong"><Setter Property="FontWeight" Value="SemiBold"/></Style>
+    <Style Selector="TextBlock.when"><Setter Property="Foreground" Value="{DynamicResource Sub}"/></Style>
+    <Style Selector="TextBlock.when.run"><Setter Property="Foreground" Value="{DynamicResource Run}"/></Style>
+    <Style Selector="TextBlock.headtext"><Setter Property="Foreground" Value="{DynamicResource Sub}"/></Style>
+    <Style Selector="TextBlock.headtext.pinned"><Setter Property="Foreground" Value="{DynamicResource Accent}"/></Style>
+    <Style Selector="Button.head:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Button.more:pointerover"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Grid.row:pointerover > Button.main"><Setter Property="Background" Value="{DynamicResource Hover}"/></Style>
+    <Style Selector="Border.actions"><Setter Property="Opacity" Value="0"/></Style>
+    <Style Selector="Grid.row:pointerover > Border.actions"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Border.actions:focus-within"><Setter Property="Opacity" Value="1"/></Style>
+    <Style Selector="Button.star">
+      <Setter Property="ToolTip.Tip" Value="Star: first in its list"/>
+      <Setter Property="AutomationProperties.Name" Value="Star"/>
+    </Style>
+    <Style Selector="Button.star.on">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="ToolTip.Tip" Value="Remove the star"/>
+      <Setter Property="AutomationProperties.Name" Value="Remove the star"/>
+    </Style>
+    <Style Selector="Button.pin">
+      <Setter Property="ToolTip.Tip" Value="Pin: always on the panel, at the top"/>
+      <Setter Property="AutomationProperties.Name" Value="Pin"/>
+    </Style>
+    <Style Selector="Button.pin.on">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}"/>
+      <Setter Property="ToolTip.Tip" Value="Unpin"/>
+      <Setter Property="AutomationProperties.Name" Value="Unpin"/>
+    </Style>
+    <Style Selector="TextBlock.group">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="Margin" Value="14,12,14,2"/>
+    </Style>
+    <Style Selector="Border.choice">
+      <Setter Property="BorderBrush" Value="{DynamicResource Press}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="Padding" Value="2"/>
+      <Setter Property="Margin" Value="14,5,14,8"/>
+    </Style>
+    <Style Selector="ToolTip">
+      <Setter Property="Background" Value="{DynamicResource Bg}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Press}"/>
+      <Setter Property="MaxWidth" Value="340"/>
+    </Style>
+    <Style Selector="ScrollBar:vertical">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="Template"><ControlTemplate>
+        <Track Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}" Value="{TemplateBinding Value, Mode=TwoWay}"
+               ViewportSize="{TemplateBinding ViewportSize}" Orientation="Vertical" IsDirectionReversed="True">
+          <Thumb><Thumb.Template><ControlTemplate><Border Background="{DynamicResource Quiet}" CornerRadius="2" Width="4"/></ControlTemplate></Thumb.Template></Thumb>
+        </Track>
+      </ControlTemplate></Setter>
+    </Style>
+  </Window.Styles>
+
+  <Panel x:Name="Root">
+    <Grid x:Name="Main">
+      <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+        <Panel>
+          <LayoutTransformControl x:Name="Body">
+            <DockPanel>
+              <Border x:Name="Header" DockPanel.Dock="Top" Background="Transparent" PointerPressed="OnDragHeader">
+                <DockPanel>
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,6,8,2">
+                    <Button Theme="{StaticResource Icon}" Tag="{StaticResource Plus}" FontSize="16" Foreground="{DynamicResource Accent}" Click="OnNew" ToolTip.Tip="New session in Claude" AutomationProperties.Name="New session"/>
+                    <Button Theme="{StaticResource Icon}" Tag="{StaticResource Gear}" FontSize="15" Click="OnSettings" ToolTip.Tip="Settings" AutomationProperties.Name="Settings"/>
+                    <Button x:Name="FoldButton" Theme="{StaticResource Icon}" Tag="{StaticResource Minus}" Click="OnCollapse" AutomationProperties.Name="Fold"/>
+                    <Button x:Name="CloseButton" Theme="{StaticResource Icon}" Tag="{StaticResource Cross}" Click="OnClose" AutomationProperties.Name="Close"/>
+                  </StackPanel>
+                  <Button x:Name="BackButton" Theme="{StaticResource Icon}" Tag="{StaticResource Back}" Click="OnSettings" Margin="8,6,0,2" IsVisible="False"
+                          ToolTip.Tip="Back to the sessions" AutomationProperties.Name="Back to the sessions"/>
+                  <StackPanel x:Name="Arrows" Orientation="Horizontal" Margin="8,6,0,2">
+                    <Button x:Name="PreviousButton" Theme="{StaticResource Icon}" Tag="{StaticResource Left}" Click="OnGo"/>
+                    <Button x:Name="NextButton" Theme="{StaticResource Icon}" Tag="{StaticResource Right}" Click="OnGo"/>
+                  </StackPanel>
+                  <TextBlock x:Name="HeaderText" Text="My sessions" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,10,6,6"/>
+                </DockPanel>
+              </Border>
+              <Border x:Name="Toast" DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="14,6,8,6" IsVisible="False">
+                <DockPanel>
+                  <Button x:Name="UndoButton" DockPanel.Dock="Right" Theme="{StaticResource Plain}" Content="Undo" Foreground="{DynamicResource Accent}" Padding="8,3" Click="OnUndo"/>
+                  <TextBlock x:Name="ToastText" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                </DockPanel>
+              </Border>
+              <TextBlock x:Name="Empty" DockPanel.Dock="Top" Foreground="{DynamicResource Sub}" Margin="14,10,14,16" TextWrapping="Wrap" Text="Loading sessions…"/>
+              <Panel x:Name="Pages">
+                <ScrollViewer x:Name="SettingsPage" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False" IsVisible="False">
+                  <StackPanel Margin="0,0,0,8">
+                    <TextBlock Text="Alerts" Classes="group" Margin="14,4,14,2"/>
+                    <TextBlock Text="Notify me when a session waits" Margin="14,4,14,0"/>
+                    <Border Classes="choice"><UniformGrid x:Name="NotifyChoice" Rows="1"/></Border>
+                    <CheckBox x:Name="SoundSwitch" Theme="{StaticResource Switch}" Content="Play a sound"/>
+                    <TextBlock Text="What shows" Classes="group"/>
+                    <TextBlock Text="Keep unanswered questions for" Margin="14,4,14,0"/>
+                    <Border Classes="choice"><UniformGrid x:Name="AskChoice" Rows="1"/></Border>
+                    <TextBlock Text="Keep finished sessions for" Margin="14,4,14,0"/>
+                    <Border Classes="choice"><UniformGrid x:Name="DoneChoice" Rows="1"/></Border>
+                    <TextBlock Text="Look" Classes="group"/>
+                    <TextBlock Text="Theme" Margin="14,4,14,0"/>
+                    <Border Classes="choice"><UniformGrid x:Name="ThemeChoice" Rows="1"/></Border>
+                    <DockPanel Margin="14,4,14,0">
+                      <TextBlock x:Name="ColorName" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+                      <TextBlock Text="Color"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="ColorChoice" Rows="1" Margin="10,4,10,8"/>
+                    <TextBlock Text="Text size" Margin="14,4,14,0"/>
+                    <Border Classes="choice"><UniformGrid x:Name="TextChoice" Rows="1"/></Border>
+                    <TextBlock Text="General" Classes="group"/>
+                    <CheckBox x:Name="TopSwitch" Theme="{StaticResource Switch}" Content="Always on top"/>
+                    <CheckBox x:Name="StartSwitch" Theme="{StaticResource Switch}" Content="Open at login"/>
+                    <TextBlock Text="Shortcuts" Classes="group"/>
+                    <DockPanel Margin="14,4,14,3">
+                      <Button x:Name="OpenKeys" Theme="{StaticResource Keys}" Click="OnPick"/>
+                      <TextBlock Text="Open or fold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <DockPanel Margin="14,3,14,4">
+                      <Button x:Name="AddKeys" Theme="{StaticResource Keys}" Click="OnPick"/>
+                      <TextBlock Text="Add the current session" TextWrapping="Wrap" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock x:Name="KeysHint" FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" Margin="14,2,14,6" AutomationProperties.LiveSetting="Polite"/>
+                    <Border BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Margin="0,8,0,0" Padding="14,12,14,6">
+                      <DockPanel>
+                        <Button DockPanel.Dock="Right" Theme="{StaticResource Plain}" Content="Quit" Background="{DynamicResource Press}" Padding="10,4" VerticalAlignment="Center" Click="OnQuit"
+                                ToolTip.Tip="Stops the panel. Start it again from Applications: Session Panel"/>
+                        <Image Source="avares://SessionPanel/icon.png" Width="34" Height="34" Margin="0,0,10,0" RenderOptions.BitmapInterpolationMode="HighQuality"/>
+                        <StackPanel VerticalAlignment="Center">
+                          <TextBlock TextTrimming="CharacterEllipsis"><Run Text="Session Panel" FontWeight="SemiBold"/><Run Text=" "/><Run x:Name="VersionText" FontSize="12" Foreground="{DynamicResource Sub}"/></TextBlock>
+                          <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Made by " FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+                            <Button Theme="{StaticResource Plain}" Content="Idan Azama" FontSize="12" Foreground="{DynamicResource Accent}" Click="OnMaker" ToolTip.Tip="github.com/idanazama"/>
+                          </StackPanel>
+                        </StackPanel>
+                      </DockPanel>
+                    </Border>
+                  </StackPanel>
+                </ScrollViewer>
+                <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" AllowAutoHide="False">
+                  <ItemsControl x:Name="Sections" ItemTemplate="{StaticResource SectionTemplate}" Focusable="False" Margin="0,0,0,4"/>
+                </ScrollViewer>
+              </Panel>
+            </DockPanel>
+          </LayoutTransformControl>
+          <Panel x:Name="Cleanup" IsVisible="False" KeyboardNavigation.TabNavigation="Cycle">
+            <Rectangle Fill="Black" Opacity="0.45" PointerPressed="OnCleanupAway"/>
+            <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Press}" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="12" MaxWidth="320"
+                    HorizontalAlignment="Center" VerticalAlignment="Center">
+              <StackPanel>
+                <TextBlock x:Name="CleanupTitle" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+                <StackPanel x:Name="CleanupOptions">
+                  <RadioButton x:Name="CleanupOld" Theme="{StaticResource Option}" GroupName="Cleanup" IsCheckedChanged="OnCleanupOption"/>
+                  <RadioButton x:Name="CleanupAll" Theme="{StaticResource Option}" GroupName="Cleanup" IsCheckedChanged="OnCleanupOption" Content="All of them"/>
+                </StackPanel>
+                <TextBlock Text="Pinned and starred stay. Nothing is deleted in Claude." FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                  <Button Theme="{StaticResource Plain}" Content="Cancel" Background="{DynamicResource Press}" Padding="12,5" Click="OnCleanupCancel"/>
+                  <Button x:Name="CleanupGo" Theme="{StaticResource Plain}" Background="{DynamicResource Accent}" Foreground="{DynamicResource Bg}" Padding="12,5" Margin="8,0,0,0" Click="OnCleanupGo"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Panel>
+        </Panel>
+      </Border>
+      <Border Tag="Right" Classes="edge" Background="Transparent" HorizontalAlignment="Right" Width="5" Cursor="SizeWestEast"/>
+      <Border Tag="Left" Classes="edge" Background="Transparent" HorizontalAlignment="Left" Width="5" Cursor="SizeWestEast"/>
+      <Border Tag="Bottom" Classes="edge" Background="Transparent" VerticalAlignment="Bottom" Height="5" Cursor="SizeNorthSouth"/>
+      <Border Tag="Right Bottom" Classes="edge" Background="Transparent" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="BottomRightCorner"/>
+      <Border Tag="Left Bottom" Classes="edge" Background="Transparent" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="BottomLeftCorner"/>
+    </Grid>
+
+    <Border x:Name="PillFrame" Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="10" IsVisible="False">
+      <Button x:Name="Pill" Theme="{StaticResource Plain}" Padding="14,8" Click="OnPillClick" ToolTip.Tip="Click to open, drag to move">
+        <LayoutTransformControl x:Name="PillBody">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse x:Name="PillDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,1,8,0"/>
+            <TextBlock x:Name="PillText" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </LayoutTransformControl>
+      </Button>
+    </Border>
+  </Panel>
+</Window>

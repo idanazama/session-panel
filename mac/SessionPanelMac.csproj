@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>SessionPanel</AssemblyName>
+    <RootNamespace>SessionPanel</RootNamespace>
+    <AssemblyTitle>Session Panel</AssemblyTitle>
+    <Version>1.2.1</Version>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <DefineConstants>$(DefineConstants);MAC</DefineConstants>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The rules are the same on Windows and Mac. Only the window and what talks to the system differ. -->
+    <Compile Include="../SessionPanel/Board.cs;../SessionPanel/Views.cs;../SessionPanel/History.cs;../SessionPanel/Palette.cs" />
+    <AvaloniaResource Include="icon.png" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
+  </ItemGroup>
+  <!-- Demo=true shows example sessions and saves pictures of the window. Never part of a release. -->
+  <PropertyGroup Condition="'$(Demo)' == 'true'"><DefineConstants>$(DefineConstants);DEMO</DefineConstants></PropertyGroup>
+  <ItemGroup Condition="'$(Demo)' == 'true'"><PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.2" /></ItemGroup>
+</Project>

@@ -1,4 +1,8 @@
+#if MAC
+using Avalonia.Media;
+#else
 using System.Windows.Media;
+#endif
 
 namespace SessionPanel;
 
