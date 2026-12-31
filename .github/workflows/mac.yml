@@ -4,11 +4,14 @@ on:
   push:
     branches: [mac]
   workflow_dispatch:
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15
     timeout-minutes: 25
     env:
       AVALONIA_TELEMETRY_OPTOUT: 1
