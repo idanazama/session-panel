@@ -1,9 +1,9 @@
 # Builds dist\SessionPanel.msix for the Microsoft Store. Needs the .NET SDK 10 and the Windows SDK.
-# The three values are in Partner Center, under Product identity. The Store signs the package itself.
+# The first three values come from Partner Center, Product identity. The Store signs the package itself.
 param(
-    [Parameter(Mandatory)][string]$Name,
-    [Parameter(Mandatory)][string]$Publisher,
-    [Parameter(Mandatory)][string]$PublisherName,
+    [string]$Name = 'IdanAzama.SessionPanel',
+    [string]$Publisher = 'CN=07A4FA24-31BB-45FE-B7F3-AE15557FE50E',
+    [string]$PublisherName = 'Idan Azama',
     [string]$DotNet = 'dotnet'
 )
 $ErrorActionPreference = 'Stop'
