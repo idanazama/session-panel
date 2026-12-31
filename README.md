@@ -4,9 +4,9 @@ See which Claude Code session needs you. A small window for Windows that shows a
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
-https://github.com/user-attachments/assets/11b58a78-1564-456c-aced-d3e4adc1d307
+https://github.com/user-attachments/assets/8966abb4-6bfb-456b-8bcb-07b6721a53d8
 
-The sessions in the video are examples. If it does not play here, [open the file](docs/demo.mp4).
+Turn the sound on to hear the explanation. The sessions in the video are examples. If it does not play here, [open the file](docs/session-panel.mp4).
 
 ## What it does
 
