@@ -10,6 +10,12 @@ static unsafe class Mac
 {
     const string Name = "io.github.idanazama.sessionpanel";
 
+    // The window loads this by itself. The check of the app has no window.
+    static Mac()
+    {
+        if (OperatingSystem.IsMacOS()) NativeLibrary.Load("/System/Library/Frameworks/AppKit.framework/AppKit");
+    }
+
     /// <summary>The user clicked the notification of this session.</summary>
     public static Action<string>? NotificationClicked;
 

@@ -4,42 +4,52 @@ on:
   push:
     branches: [mac]
   workflow_dispatch:
-concurrency:
-  group: mac-${{ github.ref }}
-  cancel-in-progress: true
 permissions:
   contents: read
+env:
+  AVALONIA_TELEMETRY_OPTOUT: 1
+  DOTNET_CLI_TELEMETRY_OPTOUT: 1
 jobs:
-  build:
-    runs-on: macos-15
-    timeout-minutes: 25
-    env:
-      AVALONIA_TELEMETRY_OPTOUT: 1
-      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+  rules:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - name: Checks of the rules
-        run: dotnet run --project mac -c Release -- --selftest
-      - name: App for Intel
-        run: mac/build.sh x64
+      - run: dotnet run --project mac -c Release -- --selftest
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
       - name: App for Apple chips
         run: mac/build.sh arm64
-      - name: Pictures of the window
-        run: dotnet run --project mac -c Release -p:Demo=true -- "$PWD/dist/pictures"
+      - name: Checks of the rules
+        run: '"dist/Session Panel.app/Contents/MacOS/SessionPanel" --selftest'
       - name: Try the app
         run: mac/smoke.sh dist/smoke
+      - name: Pictures of the window
+        if: always()
+        run: dotnet run --project mac -c Release -p:Demo=true -- "$PWD/dist/pictures"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: pictures
+          name: pictures-${{ matrix.os }}
           path: |
             dist/pictures
             dist/smoke
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: app
+          name: app-${{ matrix.os }}
           path: dist/*.zip
           compression-level: 0
