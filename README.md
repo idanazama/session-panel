@@ -1,0 +1,96 @@
+# Claude Sessions Panel
+
+A small window for Windows that shows all your Claude Code sessions, and which one needs you.
+
+If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
+
+![The panel in use](docs/demo.gif)
+
+A longer [video](docs/demo.mp4) explains everything with a voice (under 2 minutes). The sessions in both are examples.
+
+## What it does
+
+- **Shows every session by status:** waiting for you (with the question), working (the dot blinks), and finished. The list fills by itself.
+- **Opens a session with one click** in the Claude app.
+- **Goes back and forward** between the last sessions you were in.
+- **Pin** a session to keep it at the top. **Star** a session to put it first in its list.
+- **Cleans up** old sessions from the panel. They stay in Claude.
+- **Tells you** with a Windows notification when a starred session starts to wait. In the settings you can choose all sessions, or none.
+- **Folds** to a small label, for example "3 waiting".
+- Six colors, light and dark, three text sizes, any window size.
+
+## What you need
+
+- Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet. There is no Mac version.
+- The Claude desktop app, with Claude Code sessions on this computer. Cloud sessions do not show.
+- .NET Desktop Runtime 9 or later. The installer offers to install version 10 if it is missing.
+
+## Install
+
+1. Download the zip from the [latest release](../../releases/latest) and take all the files out of it.
+2. Open PowerShell in that folder and run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+It installs only for you and needs no admin rights. If .NET is missing, Windows asks for permission to install it.
+
+The program is not signed, so Windows may warn you the first time. If your company blocks it, ask your IT team.
+
+**From the source code:** clone the repository and run the same command. It builds the program first, and needs the .NET SDK 9 or later.
+
+**Update:** run the installer of the new version. Your settings stay.
+
+**Remove:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
+```
+
+## Use
+
+| To do this | Do that |
+|---|---|
+| Open or fold the panel | `Ctrl+Alt+1` |
+| Add the session you are in | `Ctrl+Alt+2` |
+| Open a session | Click it |
+| Star, pin or remove a session | Point at it and use the buttons on the right |
+| Clean up a list | Click the broom beside its title |
+| Move or resize the panel | Drag the title, or an edge. Double-click an edge to reset the size |
+| Change keys, colors and more | Click the gear |
+
+The X only hides the panel. To stop it, open the settings and click **Quit**.
+
+## Good to know
+
+- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved beside the program, in `%LOCALAPPDATA%\Programs\ClaudePanel\state.json`.
+- **It can break after a Claude update.** It reads Claude's own files, and their format is not documented. If the panel shows nothing after an update, look for a new version here.
+- **Load:** about 1% of one processor core when idle, and about 130 MB of memory.
+- **Not an official product.** It is not made, supported or approved by Anthropic. Claude is a trademark of Anthropic.
+
+## For developers
+
+One WPF project with no packages, in `ClaudePanel/`:
+
+| File | What is in it |
+|---|---|
+| `Board.cs` | The rules: what shows, in which list, in what order. Also reads Claude's files |
+| `History.cs` | The back and forward arrows |
+| `Shortcut.cs` | The keyboard shortcuts |
+| `Palette.cs` | The colors |
+| `PanelWindow.xaml(.cs)` | The window |
+| `SelfTest.cs` | Checks for all of the above, also for readable colors |
+
+Run the checks:
+
+```powershell
+dotnet publish ClaudePanel -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+.\dist\ClaudePanel.exe --selftest | Out-Default
+```
+
+Sessions come from `%APPDATA%\Claude\claude-code-sessions` and their live status from `~\.claude\sessions`. A click opens a `claude://` link.
+
+## License
+
+[MIT](LICENSE)

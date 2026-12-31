@@ -1,0 +1,133 @@
+using System.Windows.Input;
+
+namespace ClaudePanel;
+
+/// <summary>Run with --selftest. Exit code 0 means every rule of the board holds.</summary>
+static class SelfTest
+{
+    static readonly DateTimeOffset Now = new(2026, 12, 30, 14, 0, 0, TimeSpan.FromHours(2));
+    static long Ago(double hours) => Now.AddHours(-hours).ToUnixTimeMilliseconds();
+
+    static Session S(double hours = 1, string? q = null, bool archived = false, bool scheduled = false, bool child = false, double focused = 99) =>
+        new("local_x", "t", q, Ago(hours), Ago(focused), Ago(hours), archived, scheduled, child);
+
+    static Kind? K(Session s, string? live = null, bool pinned = false, double? dismissed = null, DateTimeOffset? now = null) =>
+        Board.Classify(s, live is null ? null : new(live, Ago(0), null), pinned, dismissed is double d ? Ago(d) : null, now ?? Now)?.Kind;
+
+    public static int Run()
+    {
+        int failed = 0;
+        void Is(object? got, object? want, string rule)
+        {
+            if (Equals(got, want)) return;
+            failed++;
+            Console.WriteLine($"FAIL {rule}: got {got ?? "hidden"}, want {want ?? "hidden"}");
+        }
+
+        Is(K(S(q: "?")), Kind.Ask, "an open question waits");
+        Is(K(S(q: "?", focused: 0)), Kind.Ask, "a question still waits after the session was opened");
+        Is(K(S(q: "?"), "busy"), Kind.Run, "once answered it is working");
+        Is(K(S(), "waiting"), Kind.Ask, "an approval prompt waits");
+        Is(K(S(150, "?")), Kind.Ask, "a question from this week waits");
+        Is(K(S(24 * 8, "?")), null, "a question older than a week is dropped");
+        Is(K(S(24 * 8, "?"), pinned: true), Kind.Ask, "unless it is pinned");
+
+        Is(K(S(20)), Kind.Done, "finished in the last day");
+        Is(K(S(25)), null, "finished before that is gone");
+        Is(Board.Classify(S() with { Edge = 0 }, null, false, null, Now)?.At, Ago(1), "a session without a finished turn has an age too");
+        Is(K(S(25), pinned: true), Kind.Done, "unless it is pinned");
+        Is(Board.Classify(S(25), null, false, null, Now, starred: true), null, "a star does not keep it");
+        Row? Added(Session s, double hours) => Board.Classify(s, null, false, null, Now, addedAt: Ago(hours));
+        Is(Added(S(100), 0) is { Kind: Kind.Done, Pinned: false }, true, "an old session the user adds shows, and is not pinned");
+        Is(Added(S(24 * 8, "?"), 0)?.Kind, Kind.Ask, "an old question the user adds waits again");
+        Is(Added(S(100, child: true), 0)?.Kind, Kind.Done, "an agent's session shows when the user adds it");
+        Is(Added(S(100), 25), null, "an added session leaves after a day like any other");
+        Is(Added(S(100, archived: true), 0), null, "an archived one cannot be added");
+
+        Is(K(S(q: "?", archived: true), pinned: true), null, "archived never shows");
+        Is(K(S(q: "?", scheduled: true)), null, "automatic runs never show");
+        Is(K(S(child: true)), null, "an agent's session that finished is hidden");
+        Is(K(S(child: true), "busy"), null, "an agent's session that works is hidden");
+        Is(K(S(q: "?", child: true)), Kind.Ask, "an agent's session that asks shows");
+
+        Is(K(S(2, "?"), dismissed: 1), null, "a removed question stays away");
+        Is(K(S(1, "?"), dismissed: 2), Kind.Ask, "a new question brings it back");
+        Is(K(S(1), dismissed: 2), null, "new activity alone does not bring it back");
+        Is(K(S(3), "waiting", dismissed: 1), Kind.Ask, "a new approval prompt brings it back");
+
+        Is(Board.Classify(S(30, "?"), null, false, null, Now, askDays: 1), null, "questions can be kept for one day");
+        Is(Board.Classify(S(70), null, false, null, Now, doneDays: 3)?.Kind, Kind.Done, "finished ones can be kept for three days");
+        Is(Board.Classify(S(74), null, false, null, Now, doneDays: 3), null, "and not longer");
+
+        var told = new Dictionary<string, long>();
+        List<Row> Ask(double hours) => [new(S(hours, "?"), Kind.Ask, "?", Ago(hours), Ago(hours), false, false, true)];
+        Is(Board.NewlyWaiting(Ask(0.1), told, Now).Count, 1, "a new question alerts");
+        Is(Board.NewlyWaiting(Ask(0.1), told, Now).Count, 0, "only once");
+        Is(Board.NewlyWaiting(Ask(0.05), told, Now).Count, 1, "the next question of the same session alerts again");
+        Is(Board.NewlyWaiting(Ask(5), [], Now).Count, 0, "an old question that comes into view does not");
+
+        // Each title is where the row should be.
+        Row R(string title, Kind kind, double hours, bool pinned = false, bool starred = false) =>
+            new(S() with { Title = title }, kind, null, Ago(99), Ago(hours), pinned, starred, false);
+        Is(string.Concat(Board.Sort([
+                R("f", Kind.Ask, 1), R("i", Kind.Done, 0), R("b", Kind.Done, 1, pinned: true, starred: true), R("e", Kind.Ask, 9, starred: true),
+                R("c", Kind.Ask, 1, pinned: true), R("g", Kind.Run, 5, starred: true), R("h", Kind.Run, 0),
+                R("a", Kind.Ask, 9, pinned: true, starred: true), R("d", Kind.Run, 0, pinned: true)])
+            .Select(r => r.S.Title)), "abcdefghi", "pinned are on top; in every list the starred are first, then what waits, then the newest");
+        Row[] mixed = [R("new", Kind.Ask, 2), R("old", Kind.Ask, 30), R("star", Kind.Ask, 30, starred: true), R("pin", Kind.Ask, 30, pinned: true), R("done", Kind.Done, 30), R("run", Kind.Run, 30)];
+        Is(string.Join(" ", Board.ToClean(mixed, Kind.Ask, Now.AddDays(-1)).Select(r => r.S.Title)), "old", "a cleanup by age leaves the new, the pinned, the starred and the other lists");
+        Is(string.Join(" ", Board.ToClean(mixed, Kind.Ask, Now).Select(r => r.S.Title)), "new old", "a full cleanup leaves the pinned, the starred and the other lists");
+
+        var way = new History();
+        bool All(string session) => session != "gone";
+        string Arrows() => $"{way.Peek(-1, All) ?? "-"}<{way.Here}>{way.Peek(1, All) ?? "-"}";
+        foreach (var visit in new[] { "a", "b", "c" }) way.See(visit, Now);
+        Is(Arrows(), "b<c>-", "back leads to the session before");
+        way.Go(-1, All, Now);
+        way.See("c", Now.AddSeconds(1));
+        Is(Arrows(), "a<b>c", "the old session, still reported on the way, is no new visit");
+        way.See("b", Now.AddSeconds(2));
+        way.Go(1, All, Now.AddSeconds(3));
+        Is(Arrows(), "b<c>-", "forward leads back again");
+        way.See("c", Now.AddSeconds(4)); way.Go(-1, All, Now.AddSeconds(5)); way.See("b", Now.AddSeconds(6));
+        way.See("d", Now.AddSeconds(7));
+        Is(Arrows(), "b<d>-", "another session opened in Claude ends the way forward");
+        way.See("gone", Now.AddSeconds(8)); way.See("e", Now.AddSeconds(9));
+        Is(Arrows(), "d<e>-", "a session that is gone is passed over");
+        way.Open("a", Now.AddSeconds(10)); way.See("e", Now.AddSeconds(30));
+        Is(Arrows(), "a<e>-", "a session that never opened in Claude is not where the user is");
+
+        const ModifierKeys CtrlAlt = ModifierKeys.Control | ModifierKeys.Alt;
+        Is(Shortcut.From(CtrlAlt, Key.D1), "Ctrl+Alt+1", "a shortcut reads the way people write it");
+        Is(Shortcut.From(ModifierKeys.Control, Key.C), null, "one of Ctrl, Alt and Shift is not enough");
+        Is(Shortcut.From(CtrlAlt | ModifierKeys.Windows, Key.A), null, "the Windows key is not ours");
+        Is(Shortcut.From(CtrlAlt, Key.LeftCtrl), null, "a shortcut needs a key besides Ctrl, Alt and Shift");
+        Is(Shortcut.Show("Ctrl+Alt+" + Key.OemTilde), "Ctrl+Alt+`", "a key shows the sign that is on it");
+        foreach (var bad in new[] { null, "", "1", "Ctrl+C", "Ctrl+Alt", "Ctrl+Alt+Nope", "x+y" }) Is(Shortcut.Parse(bad), null, $"'{bad}' in the settings file is no shortcut");
+        foreach (var key in Enum.GetValues<Key>().Where(k => Shortcut.From(CtrlAlt, k) is not null))
+            Is(Shortcut.Parse(Shortcut.From(CtrlAlt, key))?.Key, key, $"{key} is read back as it was saved");
+
+        const string id = "local_01234567-89ab-cdef-0123-456789abcdef";
+        Session? P(string json, string i = id) => Board.Parse(i, System.Text.Encoding.UTF8.GetBytes(json));
+        Is(P("""{"x":{"title":"no","a":[1,{"title":"no"}]},"title":"yes","lastFocusedAt":5.0,"isArchived":true,"scheduledTaskId":null,"y":[]}"""),
+            new Session(id, "yes", null, 0, 5, 0, true, false, false), "only the file's own fields count");
+        Is(P("""{"title":"a","postTurnSummary":{"needs_action":"**x**\n `y`"}}""")?.Question, "x y", "Markdown is stripped");
+        Is(P("""{"title":"a","postTurnSummary":{"needs_action":""}}""")?.Question, null, "an empty question is no question");
+        Is(P("""{"title":"a","spawnedFrom":{},"forkedFromSessionId":"b"}""")?.Child, false, "a fork is the user's own session");
+        Is(P("[]"), null, "a file of another shape is skipped");
+        Is(P("{}", "local_x&calc"), null, "an unexpected id never reaches a link");
+
+        foreach (var p in Palette.All)
+            foreach (var light in new[] { false, true })
+            {
+                var c = p.Colors(light);
+                void Reads(string front, string back, double least) =>
+                    Is(Palette.Contrast(c[front], c[back]) >= least, true, $"{p.Name} {(light ? "light" : "dark")}: {front} on {back} is {Palette.Contrast(c[front], c[back]):n1}, needs {least}");
+                Reads("Text", "Press", 4.5); Reads("Sub", "Bg", 4.5); Reads("Sub", "Hover", 4.5); Reads("Accent", "Bg", 4.5);
+                Reads("Ask", "Bg", 3); Reads("Run", "Bg", 4.5); Reads("Run", "Hover", 4.5); Reads("Quiet", "Bg", 2);
+            }
+
+        Console.WriteLine(failed == 0 ? "selftest ok" : $"{failed} failed");
+        return failed;
+    }
+}

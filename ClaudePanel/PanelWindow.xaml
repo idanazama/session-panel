@@ -1,0 +1,413 @@
+<Window x:Class="ClaudePanel.PanelWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="My sessions" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
+        Topmost="True" SizeToContent="WidthAndHeight" UseLayoutRounding="True" Icon="panel.ico"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        Background="{DynamicResource Bg}" Foreground="{DynamicResource Text}">
+  <Window.Resources>
+    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <Style x:Key="Focus"><Setter Property="Control.Template"><Setter.Value><ControlTemplate>
+      <Rectangle Stroke="{DynamicResource Accent}" StrokeThickness="1.5" RadiusX="6" RadiusY="6" Margin="1"/>
+    </ControlTemplate></Setter.Value></Setter></Style>
+
+    <Style x:Key="Plain" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
+        <Border Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+        </Border>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Icon" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="Width" Value="26"/>
+      <Setter Property="Height" Value="26"/>
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Center"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="{DynamicResource Press}"/>
+          <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+        </Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter Property="Foreground" Value="{DynamicResource Quiet}"/></Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style x:Key="Dot" TargetType="Ellipse">
+      <Setter Property="Width" Value="8"/>
+      <Setter Property="Height" Value="8"/>
+      <Setter Property="Fill" Value="{DynamicResource Quiet}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="Ask"><Setter Property="Fill" Value="{DynamicResource Ask}"/></DataTrigger>
+        <DataTrigger Binding="{Binding Kind}" Value="Run">
+          <Setter Property="Fill" Value="{DynamicResource Run}"/>
+          <Setter Property="Opacity" Value="{Binding WorkingDot, RelativeSource={RelativeSource AncestorType=Window}}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="6"/>
+      <Setter Property="MinWidth" Value="6"/>
+      <Setter Property="Margin" Value="0,0,5,0"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollBar">
+        <Track x:Name="PART_Track" IsDirectionReversed="True">
+          <Track.Thumb><Thumb><Thumb.Template><ControlTemplate TargetType="Thumb">
+            <Border Background="{DynamicResource Quiet}" CornerRadius="3" Width="4"/>
+          </ControlTemplate></Thumb.Template></Thumb></Track.Thumb>
+        </Track>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Edge" TargetType="Thumb">
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border Background="Transparent"/></ControlTemplate></Setter.Value></Setter>
+      <EventSetter Event="DragStarted" Handler="OnResizeStart"/>
+      <EventSetter Event="DragDelta" Handler="OnResize"/>
+      <EventSetter Event="DragCompleted" Handler="OnResizeEnd"/>
+      <EventSetter Event="MouseDoubleClick" Handler="OnResetSize"/>
+    </Style>
+
+    <Style x:Key="Group" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="Margin" Value="14,12,14,2"/>
+    </Style>
+
+    <Style x:Key="Choice" TargetType="Border">
+      <Setter Property="BorderBrush" Value="{DynamicResource Press}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="7"/>
+      <Setter Property="Padding" Value="2"/>
+      <Setter Property="Margin" Value="14,5,14,8"/>
+    </Style>
+
+    <Style x:Key="Keys" TargetType="Button" BasedOn="{StaticResource Plain}">
+      <Setter Property="DockPanel.Dock" Value="Right"/>
+      <Setter Property="Background" Value="{DynamicResource Press}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Padding" Value="10,4"/>
+      <Setter Property="Margin" Value="10,0,0,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <EventSetter Event="Click" Handler="OnPick"/>
+      <EventSetter Event="PreviewKeyDown" Handler="OnPickDown"/>
+      <EventSetter Event="PreviewKeyUp" Handler="OnPickUp"/>
+      <EventSetter Event="LostKeyboardFocus" Handler="OnPickLeft"/>
+    </Style>
+
+    <Style x:Key="Segment" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Sub}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border x:Name="Back" Background="Transparent" CornerRadius="5" Padding="2,4">
+          <ContentPresenter HorizontalAlignment="Center"/>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{DynamicResource Text}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Back" Property="Background" Value="{DynamicResource Press}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Option" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="-4,2,-4,0"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Border Background="Transparent" Padding="4">
+          <DockPanel>
+            <Grid Width="16" Height="16" Margin="0,0,8,0" VerticalAlignment="Center">
+              <Ellipse x:Name="Ring" Stroke="{DynamicResource Sub}" StrokeThickness="1.5"/>
+              <Ellipse x:Name="Mark" Width="8" Height="8" Fill="{DynamicResource Accent}" Visibility="Hidden"/>
+            </Grid>
+            <TextBlock DockPanel.Dock="Right" Text="{TemplateBinding Tag}" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            <TextBlock Text="{TemplateBinding Content}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Accent}"/>
+            <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Swatch" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
+        <Grid Background="Transparent" Height="36">
+          <Ellipse x:Name="Ring" Width="32" Height="32" Stroke="Transparent" StrokeThickness="2"/>
+          <Ellipse Width="24" Height="24" Fill="{TemplateBinding Background}"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Quiet}"/></Trigger>
+          <Trigger Property="IsChecked" Value="True"><Setter TargetName="Ring" Property="Stroke" Value="{DynamicResource Text}"/></Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Margin" Value="6,0"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource Focus}"/>
+      <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+        <Border Background="Transparent" Padding="8,6">
+          <DockPanel>
+            <Border x:Name="Rail" DockPanel.Dock="Right" Width="34" Height="18" CornerRadius="9" Background="{DynamicResource Quiet}">
+              <Ellipse x:Name="Knob" Width="14" Height="14" Fill="{DynamicResource Bg}" HorizontalAlignment="Left" Margin="2,0"/>
+            </Border>
+            <ContentPresenter VerticalAlignment="Center"/>
+          </DockPanel>
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsChecked" Value="True">
+            <Setter TargetName="Rail" Property="Background" Value="{DynamicResource Accent}"/>
+            <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate></Setter.Value></Setter>
+    </Style>
+
+    <Style TargetType="ToolTip">
+      <Setter Property="Background" Value="{DynamicResource Bg}"/>
+      <Setter Property="Foreground" Value="{DynamicResource Text}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Press}"/>
+      <Setter Property="MaxWidth" Value="340"/>
+      <Setter Property="ContentTemplate"><Setter.Value><DataTemplate>
+        <TextBlock Text="{Binding}" TextWrapping="Wrap"/>
+      </DataTemplate></Setter.Value></Setter>
+    </Style>
+
+    <DataTemplate x:Key="RowTemplate">
+      <Grid x:Name="Root" Background="Transparent" Margin="6,0">
+        <Button x:Name="Main" Style="{StaticResource Plain}" Padding="8,6" Click="OnOpen" KeyDown="OnRowKey"
+                AutomationProperties.Name="{Binding Spoken}" ToolTip="{Binding Tip}" ToolTipService.InitialShowDelay="700">
+          <DockPanel>
+            <Ellipse Style="{StaticResource Dot}" VerticalAlignment="Top" Margin="0,6,8,0"/>
+            <StackPanel>
+              <DockPanel>
+                <TextBlock x:Name="When" DockPanel.Dock="Right" Text="{Binding When}" FontSize="11" Foreground="{DynamicResource Sub}"
+                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+                <TextBlock x:Name="TitleText" Text="{Binding Title}" FlowDirection="{Binding TitleFlow}" TextAlignment="{Binding TitleAlign}"
+                           TextTrimming="CharacterEllipsis"/>
+              </DockPanel>
+              <TextBlock x:Name="QuestionText" Text="{Binding Question}" FlowDirection="{Binding QuestionFlow}" TextAlignment="{Binding QuestionAlign}"
+                         FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" TextTrimming="WordEllipsis"
+                         LineHeight="17" MaxHeight="37" Margin="0,1,0,0"/>
+            </StackPanel>
+          </DockPanel>
+        </Button>
+        <Rectangle x:Name="Here" Fill="{DynamicResource Accent}" RadiusX="1.5" RadiusY="1.5" Width="3" HorizontalAlignment="Left" Margin="0,7" Visibility="Collapsed" IsHitTestVisible="False"/>
+        <Border x:Name="Actions" Background="{DynamicResource Hover}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                Margin="0,2,4,0" Padding="6,0,0,0" CornerRadius="6" Opacity="0">
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="Star" Style="{StaticResource Icon}" Content="&#xE734;" Click="OnStar"
+                    ToolTip="Star: first in its list" AutomationProperties.Name="Star"/>
+            <Button x:Name="Pin" Style="{StaticResource Icon}" Click="OnPin"
+                    ToolTip="Pin: always on the panel, at the top" AutomationProperties.Name="Pin">
+              <Grid>
+                <TextBlock x:Name="PinFill" Text="&#xE842;" Visibility="Collapsed"/>
+                <TextBlock Text="&#xE840;"/>
+              </Grid>
+            </Button>
+            <Button Style="{StaticResource Icon}" Content="&#xE711;" Click="OnDismiss"
+                    ToolTip="Remove from the panel (the session stays in Claude)" AutomationProperties.Name="Remove from the panel"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Question}" Value="{x:Null}"><Setter TargetName="QuestionText" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding Strong}" Value="True"><Setter TargetName="TitleText" Property="FontWeight" Value="SemiBold"/></DataTrigger>
+        <DataTrigger Binding="{Binding Here}" Value="True"><Setter TargetName="Here" Property="Visibility" Value="Visible"/></DataTrigger>
+        <DataTrigger Binding="{Binding Working}" Value="True"><Setter TargetName="When" Property="Foreground" Value="{DynamicResource Run}"/></DataTrigger>
+        <DataTrigger Binding="{Binding Starred}" Value="True">
+          <Setter TargetName="Star" Property="Content" Value="&#xE735;"/>
+          <Setter TargetName="Star" Property="Foreground" Value="{DynamicResource Accent}"/>
+          <Setter TargetName="Star" Property="ToolTip" Value="Remove the star"/>
+          <Setter TargetName="Star" Property="AutomationProperties.Name" Value="Remove the star"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Pinned}" Value="True">
+          <Setter TargetName="PinFill" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="Pin" Property="Foreground" Value="{DynamicResource Accent}"/>
+          <Setter TargetName="Pin" Property="ToolTip" Value="Unpin"/>
+          <Setter TargetName="Pin" Property="AutomationProperties.Name" Value="Unpin"/>
+        </DataTrigger>
+        <Trigger SourceName="Root" Property="IsMouseOver" Value="True">
+          <Setter TargetName="Main" Property="Background" Value="{DynamicResource Hover}"/>
+          <Setter TargetName="Actions" Property="Opacity" Value="1"/>
+        </Trigger>
+        <Trigger SourceName="Actions" Property="IsKeyboardFocusWithin" Value="True">
+          <Setter TargetName="Main" Property="Background" Value="{DynamicResource Hover}"/>
+          <Setter TargetName="Actions" Property="Opacity" Value="1"/>
+        </Trigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+    <DataTemplate x:Key="SectionTemplate">
+      <StackPanel Margin="0,0,0,4">
+        <DockPanel Margin="6,5,6,0">
+        <Button x:Name="Clean" DockPanel.Dock="Right" Style="{StaticResource Icon}" Height="24" Content="&#xEA99;" FontSize="13" Click="OnClean"
+                ToolTip="Clean up this list" AutomationProperties.Name="{Binding Title, StringFormat='Clean up: {0}'}"/>
+        <Button x:Name="Head" Style="{StaticResource Plain}" Click="OnFold" Padding="8,3" IsEnabled="False"
+                AutomationProperties.Name="{Binding Title}">
+          <DockPanel>
+            <TextBlock x:Name="Arrow" DockPanel.Dock="Right" Text="&#xE70D;" FontFamily="{StaticResource Icons}" FontSize="10"
+                       Foreground="{DynamicResource Sub}" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <Grid x:Name="HeadPin" VerticalAlignment="Center" Margin="0,1,5,0" Visibility="Collapsed"
+                  TextElement.FontFamily="{StaticResource Icons}" TextElement.FontSize="11" TextElement.Foreground="{DynamicResource Accent}">
+              <TextBlock Text="&#xE842;"/>
+              <TextBlock Text="&#xE840;"/>
+            </Grid>
+            <TextBlock x:Name="HeadText" Text="{Binding Title}" FontSize="12" Foreground="{DynamicResource Sub}" LineHeight="18"/>
+          </DockPanel>
+        </Button>
+        </DockPanel>
+        <ItemsControl ItemsSource="{Binding Rows}" ItemTemplate="{StaticResource RowTemplate}" Focusable="False"/>
+        <Button x:Name="More" Style="{StaticResource Plain}" Content="{Binding More}" Click="OnMore" Margin="6,0" Padding="24,4"
+                FontSize="12" Foreground="{DynamicResource Sub}" HorizontalContentAlignment="Left"/>
+      </StackPanel>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding Kind}" Value="{x:Null}">
+          <Setter TargetName="HeadText" Property="Foreground" Value="{DynamicResource Accent}"/>
+          <Setter TargetName="HeadPin" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Open}" Value="True">
+          <Setter TargetName="Head" Property="IsEnabled" Value="True"/>
+          <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Open}" Value="False">
+          <Setter TargetName="Head" Property="IsEnabled" Value="True"/>
+          <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+          <Setter TargetName="Arrow" Property="Text" Value="&#xE76C;"/>
+        </DataTrigger>
+        <Trigger SourceName="Head" Property="IsMouseOver" Value="True"><Setter TargetName="Head" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+        <DataTrigger Binding="{Binding CanClean}" Value="False"><Setter TargetName="Clean" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <DataTrigger Binding="{Binding More}" Value="{x:Null}"><Setter TargetName="More" Property="Visibility" Value="Collapsed"/></DataTrigger>
+        <Trigger SourceName="More" Property="IsMouseOver" Value="True"><Setter TargetName="More" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+  </Window.Resources>
+
+  <Grid>
+    <Grid x:Name="Panel">
+    <DockPanel x:Name="Body">
+      <Grid x:Name="Header" DockPanel.Dock="Top" Background="Transparent" Cursor="SizeAll" MouseLeftButtonDown="OnDragHeader">
+        <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="0,6,8,2">
+          <Button x:Name="NewButton" Style="{StaticResource Icon}" Content="&#xE710;" FontSize="13" Foreground="{DynamicResource Accent}" Click="OnNew" ToolTip="New session in Claude" AutomationProperties.Name="New session"/>
+          <Button Style="{StaticResource Icon}" Content="&#xE713;" FontSize="13" Click="OnSettings" ToolTip="Settings" AutomationProperties.Name="Settings"/>
+          <Button x:Name="FoldButton" Style="{StaticResource Icon}" Content="&#xE921;" FontSize="10" Click="OnCollapse" AutomationProperties.Name="Fold"/>
+          <Button x:Name="CloseButton" Style="{StaticResource Icon}" Content="&#xE8BB;" FontSize="10" Click="OnClose" AutomationProperties.Name="Close"/>
+        </StackPanel>
+        <Button x:Name="BackButton" Style="{StaticResource Icon}" Content="&#xE72B;" Click="OnSettings" Margin="8,6,0,2" Visibility="Collapsed"
+                ToolTip="Back to the sessions" AutomationProperties.Name="Back to the sessions"/>
+        <StackPanel x:Name="Arrows" Orientation="Horizontal" Margin="8,6,0,2">
+          <Button x:Name="PreviousButton" Style="{StaticResource Icon}" Content="&#xE76B;" FontSize="11" Click="OnGo"/>
+          <Button x:Name="NextButton" Style="{StaticResource Icon}" Content="&#xE76C;" FontSize="11" Click="OnGo"/>
+        </StackPanel>
+        <TextBlock x:Name="HeaderText" Text="My sessions" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="6,10,6,6"/>
+        </DockPanel>
+      </Grid>
+      <Border x:Name="Toast" DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="14,6,8,6" Visibility="Collapsed">
+        <DockPanel>
+          <Button x:Name="UndoButton" DockPanel.Dock="Right" Style="{StaticResource Plain}" Content="Undo" Foreground="{DynamicResource Accent}" Padding="8,3" Click="OnUndo"/>
+          <TextBlock x:Name="ToastText" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+        </DockPanel>
+      </Border>
+      <TextBlock x:Name="Empty" DockPanel.Dock="Top" Foreground="{DynamicResource Sub}" Margin="14,10,14,16" TextWrapping="Wrap" Text="Loading sessions…"/>
+      <Grid x:Name="Pages">
+      <ScrollViewer x:Name="SettingsPage" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="Collapsed">
+        <StackPanel Margin="0,0,0,8">
+          <TextBlock Text="Alerts" Style="{StaticResource Group}" Margin="14,4,14,2"/>
+          <TextBlock Text="Notify me when a session waits" Margin="14,4,14,0"/>
+          <Border Style="{StaticResource Choice}"><UniformGrid x:Name="NotifyChoice" Rows="1"/></Border>
+          <TextBlock Text="What shows" Style="{StaticResource Group}"/>
+          <TextBlock Text="Keep unanswered questions for" Margin="14,4,14,0"/>
+          <Border Style="{StaticResource Choice}"><UniformGrid x:Name="AskChoice" Rows="1"/></Border>
+          <TextBlock Text="Keep finished sessions for" Margin="14,4,14,0"/>
+          <Border Style="{StaticResource Choice}"><UniformGrid x:Name="DoneChoice" Rows="1"/></Border>
+          <TextBlock Text="Look" Style="{StaticResource Group}"/>
+          <TextBlock Text="Theme" Margin="14,4,14,0"/>
+          <Border Style="{StaticResource Choice}"><UniformGrid x:Name="ThemeChoice" Rows="1"/></Border>
+          <DockPanel Margin="14,4,14,0">
+            <TextBlock x:Name="ColorName" DockPanel.Dock="Right" FontSize="12" Foreground="{DynamicResource Sub}" VerticalAlignment="Center"/>
+            <TextBlock Text="Color"/>
+          </DockPanel>
+          <UniformGrid x:Name="ColorChoice" Rows="1" Margin="10,4,10,8"/>
+          <TextBlock Text="Text size" Margin="14,4,14,0"/>
+          <Border Style="{StaticResource Choice}"><UniformGrid x:Name="TextChoice" Rows="1"/></Border>
+          <TextBlock Text="General" Style="{StaticResource Group}"/>
+          <CheckBox x:Name="TopSwitch" Style="{StaticResource Switch}" Content="Always on top"/>
+          <CheckBox x:Name="StartSwitch" Style="{StaticResource Switch}" Content="Start with Windows"/>
+          <TextBlock Text="Shortcuts" Style="{StaticResource Group}"/>
+          <DockPanel Margin="14,4,14,3">
+            <Button x:Name="OpenKeys" Style="{StaticResource Keys}"/>
+            <TextBlock Text="Open or fold" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <DockPanel Margin="14,3,14,4">
+            <Button x:Name="AddKeys" Style="{StaticResource Keys}"/>
+            <TextBlock Text="Add the current session" TextWrapping="Wrap" VerticalAlignment="Center"/>
+          </DockPanel>
+          <TextBlock x:Name="KeysHint" FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" Margin="14,2,14,6" AutomationProperties.LiveSetting="Polite"/>
+          <Button Style="{StaticResource Plain}" Content="Quit" Background="{DynamicResource Press}" Padding="10,4" Margin="14,8,14,4" HorizontalAlignment="Left" Click="OnQuit"
+                  ToolTip="Stops the panel. Start it again from the Start menu: Claude Sessions Panel"/>
+        </StackPanel>
+      </ScrollViewer>
+      <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False">
+        <ItemsControl x:Name="Sections" ItemTemplate="{StaticResource SectionTemplate}" Focusable="False" Margin="0,0,0,4"
+                      KeyboardNavigation.DirectionalNavigation="Contained"/>
+      </ScrollViewer>
+      </Grid>
+    </DockPanel>
+      <Grid x:Name="Cleanup" Visibility="Collapsed" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+        <Rectangle Fill="Black" Opacity="0.45" MouseLeftButtonDown="OnCleanupAway"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" VerticalAlignment="Center" HorizontalAlignment="Center">
+          <Border Background="{DynamicResource Bg}" BorderBrush="{DynamicResource Press}" BorderThickness="1" CornerRadius="10" Padding="16,14" Margin="12" MaxWidth="320">
+            <StackPanel>
+              <TextBlock x:Name="CleanupTitle" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+              <StackPanel x:Name="CleanupOptions">
+                <RadioButton x:Name="CleanupOld" Style="{StaticResource Option}" GroupName="Cleanup" Checked="OnCleanupOption"/>
+                <RadioButton x:Name="CleanupAll" Style="{StaticResource Option}" GroupName="Cleanup" Checked="OnCleanupOption" Content="All of them"/>
+              </StackPanel>
+              <TextBlock Text="Pinned and starred stay. Nothing is deleted in Claude." FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+                <Button Style="{StaticResource Plain}" Content="Cancel" Background="{DynamicResource Press}" Padding="12,5" Click="OnCleanupCancel"/>
+                <Button x:Name="CleanupGo" Style="{StaticResource Plain}" Background="{DynamicResource Accent}" Foreground="{DynamicResource Bg}" Padding="12,5" Margin="8,0,0,0" Click="OnCleanupGo"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </ScrollViewer>
+      </Grid>
+      <Thumb Tag="Right" Style="{StaticResource Edge}" HorizontalAlignment="Right" Width="5" Cursor="SizeWE"/>
+      <Thumb Tag="Left" Style="{StaticResource Edge}" HorizontalAlignment="Left" Width="5" Cursor="SizeWE"/>
+      <Thumb Tag="Bottom" Style="{StaticResource Edge}" VerticalAlignment="Bottom" Height="5" Cursor="SizeNS"/>
+      <Thumb Tag="Right Bottom" Style="{StaticResource Edge}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="SizeNWSE"/>
+      <Thumb Tag="Left Bottom" Style="{StaticResource Edge}" HorizontalAlignment="Left" VerticalAlignment="Bottom" Width="12" Height="12" Cursor="SizeNESW"/>
+    </Grid>
+
+    <Button x:Name="Pill" Style="{StaticResource Plain}" Padding="14,8" Visibility="Collapsed" Cursor="Hand"
+            PreviewMouseLeftButtonDown="OnPillDown" Click="OnPillClick" ToolTip="Click to open, drag to move">
+      <StackPanel x:Name="PillBody" Orientation="Horizontal">
+        <Ellipse x:Name="PillDot" Width="8" Height="8" VerticalAlignment="Center" Margin="0,1,8,0"/>
+        <TextBlock x:Name="PillText" FontWeight="SemiBold" MaxWidth="260" TextTrimming="CharacterEllipsis"/>
+      </StackPanel>
+    </Button>
+  </Grid>
+</Window>
