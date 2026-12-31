@@ -92,7 +92,7 @@ dotnet publish SessionPanel -c Release -r win-x64 --self-contained false -p:Publ
 .\dist\SessionPanel.exe --selftest | Out-Default
 ```
 
-Sessions come from `%APPDATA%\Claude\claude-code-sessions` and their live status from `~\.claude\sessions`. A click opens a `claude://` link.
+Sessions come from the `claude-code-sessions` folder in Claude's data folder, which is not in the same place on every computer (see `SessionsDirs` in `Board.cs`). Their live status comes from `~\.claude\sessions`. A click opens a `claude://` link.
 
 ## License
 

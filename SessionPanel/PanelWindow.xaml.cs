@@ -143,7 +143,7 @@ public partial class PanelWindow : Window
             Sections.ItemsSource = sections;
             if (focused is not null) FocusRow(focused.Id);
         }
-        Empty.Text = SessionStore.Found ? "No open sessions." : "No Claude sessions found on this computer.";
+        Empty.Text = store.Found ? "No open sessions." : "No Claude sessions found on this computer.";
         Empty.Visibility = rows.Count == 0 && !InSettings ? Visibility.Visible : Visibility.Collapsed;
         DrawArrows();
         DrawPill();

@@ -143,20 +143,35 @@ public static partial class Board
 }
 
 /// <summary>Reads Claude's session files. Only reads: it never writes to them.</summary>
-public sealed class SessionStore
+public sealed class SessionStore(string roaming, string local)
 {
     // Each file is 150-200 KB, so files untouched for longer than this are skipped unless pinned.
     static readonly TimeSpan FileWindow = TimeSpan.FromDays(8);
 
-    static readonly string SessionsDir = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Claude", "claude-code-sessions");
     static readonly string LiveDir = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", "sessions");
 
     readonly Dictionary<string, (DateTime Written, Session? Session)> cache = [];
     byte[] buffer = [];
 
-    public static bool Found => Directory.Exists(SessionsDir);
+    public SessionStore() : this(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)) { }
+
+    public bool Found => SessionsDirs().Any();
+
+    /// <summary>
+    /// Where Claude keeps its data depends on how it was installed: in the plain folder after an update from an old
+    /// version, inside its package after a new install, and in Claude-Data after it moved out of the package.
+    /// </summary>
+    IEnumerable<string> SessionsDirs() =>
+        Under(Path.Combine(local, "Packages"), "*Claude*")
+            .Select(p => (Roaming: Path.Combine(p, "LocalCache", "Roaming"), Local: Path.Combine(p, "LocalCache", "Local")))
+            .Prepend((Roaming: roaming, Local: local))
+            .SelectMany(f => Under(Path.Combine(f.Local, "Claude-Data"), "*").Append(Path.Combine(f.Local, "Claude-Data")).Append(Path.Combine(f.Roaming, "Claude")))
+            .Select(home => Path.Combine(home, "claude-code-sessions"))
+            .Where(Directory.Exists);
+
+    static string[] Under(string folder, string name) => Directory.Exists(folder) ? Directory.GetDirectories(folder, name) : [];
 
     /// <summary>One read at a time: the shortcut can ask for one while the regular round is still reading.</summary>
     public (List<Session> Sessions, Dictionary<string, Live> Live) Read(IReadOnlySet<string> keep)
@@ -166,11 +181,11 @@ public sealed class SessionStore
 
     (List<Session>, Dictionary<string, Live>) ReadAll(IReadOnlySet<string> keep)
     {
-        var seen = new Dictionary<string, Session>();
-        if (Found)
+        var seen = new Dictionary<string, (DateTime Written, Session Session)>();
+        var oldest = DateTime.UtcNow - FileWindow;
+        foreach (var dir in SessionsDirs())
         {
-            var oldest = DateTime.UtcNow - FileWindow;
-            foreach (var f in new DirectoryInfo(SessionsDir).EnumerateFiles("local_*.json", SearchOption.AllDirectories))
+            foreach (var f in new DirectoryInfo(dir).EnumerateFiles("local_*.json", SearchOption.AllDirectories))
             {
                 var id = Path.GetFileNameWithoutExtension(f.Name);
                 if (f.LastWriteTimeUtc < oldest && !keep.Contains(id)) continue;
@@ -179,11 +194,12 @@ public sealed class SessionStore
                     // A file caught half-written keeps its previous value and is read again on the next round.
                     if (TryRead(f.FullName, id, out var s)) c = cache[f.FullName] = (f.LastWriteTimeUtc, s);
                 }
-                if (c.Session is { } session && (!seen.TryGetValue(id, out var other) || other.Activity < session.Activity))
-                    seen[id] = session;
+                // After a move the old folder can still hold a copy. The one written last is the true one.
+                if (c.Session is { } session && (!seen.TryGetValue(id, out var other) || other.Written < c.Written))
+                    seen[id] = (c.Written, session);
             }
         }
-        return ([.. seen.Values], ReadLive());
+        return ([.. seen.Values.Select(s => s.Session)], ReadLive());
     }
 
     bool TryRead(string path, string id, out Session? session)

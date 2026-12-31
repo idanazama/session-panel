@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows.Input;
 
 namespace SessionPanel;
@@ -116,6 +117,31 @@ static class SelfTest
         Is(P("""{"title":"a","spawnedFrom":{},"forkedFromSessionId":"b"}""")?.Child, false, "a fork is the user's own session");
         Is(P("[]"), null, "a file of another shape is skipped");
         Is(P("{}", "local_x&calc"), null, "an unexpected id never reaches a link");
+
+        var disk = Directory.CreateTempSubdirectory("SessionPanel");
+        try
+        {
+            string roaming = Path.Combine(disk.FullName, "Roaming"), local = Path.Combine(disk.FullName, "Local"), package = Path.Combine(local, "Packages", "Claude_x", "LocalCache");
+            string Titles() => string.Join(" ", new SessionStore(roaming, local).Read(new HashSet<string>()).Sessions.Select(s => s.Title).Order());
+            void Put(string home, char session, string title, int minutesAgo)
+            {
+                var dir = Directory.CreateDirectory(Path.Combine(home, "claude-code-sessions", "account", "org")).FullName;
+                var file = Path.Combine(dir, $"local_{session}1234567-89ab-cdef-0123-456789abcdef.json");
+                File.WriteAllText(file, $$"""{"title":"{{title}}"}""");
+                File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddMinutes(-minutesAgo));
+            }
+            Is(new SessionStore(roaming, local).Found, false, "without Claude nothing is found");
+            Put(Path.Combine(package, "Roaming", "Claude"), 'a', "package", 1);
+            Is(Titles(), "package", "a new install keeps its sessions inside the package");
+            Put(Path.Combine(roaming, "Claude"), 'b', "plain", 1);
+            Put(Path.Combine(local, "Claude-Data"), 'c', "moved", 1);
+            Put(Path.Combine(local, "Claude-Data", "Claude_x"), 'd', "named", 1);
+            Put(Path.Combine(package, "Local", "Claude-Data"), 'e', "inside", 1);
+            Is(Titles(), "inside moved named package plain", "every folder Claude uses is read");
+            Put(Path.Combine(roaming, "Claude"), 'c', "old", 9);
+            Is(Titles(), "inside moved named package plain", "of two copies the one written last counts");
+        }
+        finally { disk.Delete(recursive: true); }
 
         foreach (var p in Palette.All)
             foreach (var light in new[] { false, true })
