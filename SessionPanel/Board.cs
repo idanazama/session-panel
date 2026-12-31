@@ -3,7 +3,7 @@ using System.IO;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 public enum Kind { Ask, Run, Done }
 

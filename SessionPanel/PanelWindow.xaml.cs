@@ -10,7 +10,7 @@ using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 public sealed record RowView(
     string Id, Kind Kind, string Title, string? Question, string Time, bool Pinned, bool Starred, bool Strong, bool Here)
@@ -38,7 +38,7 @@ public partial class PanelWindow : Window
 {
     const int ShortList = 3;
     const double DefaultWidth = 320, MinWide = 240, MaxWide = 800, MinTall = 160;
-    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "ClaudePanel";
+    const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", RunName = "SessionPanel";
     static readonly TimeSpan Every = TimeSpan.FromSeconds(2);
 
     readonly PanelState state;

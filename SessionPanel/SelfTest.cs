@@ -1,6 +1,6 @@
 using System.Windows.Input;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 /// <summary>Run with --selftest. Exit code 0 means every rule of the board holds.</summary>
 static class SelfTest

@@ -1,4 +1,4 @@
-<Window x:Class="ClaudePanel.PanelWindow"
+<Window x:Class="SessionPanel.PanelWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="My sessions" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" ShowActivated="False"
@@ -367,7 +367,7 @@
           </DockPanel>
           <TextBlock x:Name="KeysHint" FontSize="12" Foreground="{DynamicResource Sub}" TextWrapping="Wrap" Margin="14,2,14,6" AutomationProperties.LiveSetting="Polite"/>
           <Button Style="{StaticResource Plain}" Content="Quit" Background="{DynamicResource Press}" Padding="10,4" Margin="14,8,14,4" HorizontalAlignment="Left" Click="OnQuit"
-                  ToolTip="Stops the panel. Start it again from the Start menu: Claude Sessions Panel"/>
+                  ToolTip="Stops the panel. Start it again from the Start menu: Session Panel"/>
         </StackPanel>
       </ScrollViewer>
       <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" Focusable="False">

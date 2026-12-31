@@ -1,7 +1,7 @@
 using System.Numerics;
 using System.Windows.Input;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 /// <summary>A shortcut that works in every program, kept as text such as "Ctrl+Alt+1".</summary>
 public static class Shortcut

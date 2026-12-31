@@ -1,6 +1,6 @@
 using System.Windows.Media;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 /// <summary>A color of the panel: a hue that tints the surfaces and one for the accent. Every shade follows from them.</summary>
 public sealed record Palette(string Name, double Hue, double Tint, double AccentHue, double AccentTint)

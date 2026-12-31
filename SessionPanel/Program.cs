@@ -3,7 +3,7 @@ using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 
-namespace ClaudePanel;
+namespace SessionPanel;
 
 static class Program
 {
@@ -13,8 +13,8 @@ static class Program
         if (args.Contains("--selftest")) return SelfTest.Run();
 
         // A second start only brings the running panel forward.
-        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\ClaudePanel.Show");
-        using var single = new Mutex(true, @"Local\ClaudePanel", out bool first);
+        using var show = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SessionPanel.Show");
+        using var single = new Mutex(true, @"Local\SessionPanel", out bool first);
         if (!first) { show.Set(); return 0; }
 
         // A small, still window has no use for the graphics card, and its driver would take tens of MB.

@@ -1,4 +1,4 @@
-namespace ClaudePanel;
+namespace SessionPanel;
 
 /// <summary>The sessions the user went through in Claude, for the back and forward arrows.</summary>
 public sealed class History

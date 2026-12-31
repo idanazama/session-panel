@@ -1,6 +1,6 @@
-# Claude Sessions Panel
+# Session Panel
 
-A small window for Windows that shows all your Claude Code sessions, and which one needs you.
+See which Claude Code session needs you. A small window for Windows that shows all of them.
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
@@ -64,14 +64,14 @@ The X only hides the panel. To stop it, open the settings and click **Quit**.
 
 ## Good to know
 
-- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved beside the program, in `%LOCALAPPDATA%\Programs\ClaudePanel\state.json`.
+- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved beside the program, in `%LOCALAPPDATA%\Programs\SessionPanel\state.json`.
 - **It can break after a Claude update.** It reads Claude's own files, and their format is not documented. If the panel shows nothing after an update, look for a new version here.
 - **Load:** about 1% of one processor core when idle, and about 130 MB of memory.
 - **Not an official product.** It is not made, supported or approved by Anthropic. Claude is a trademark of Anthropic.
 
 ## For developers
 
-One WPF project with no packages, in `ClaudePanel/`:
+One WPF project with no packages, in `SessionPanel/`:
 
 | File | What is in it |
 |---|---|
@@ -85,8 +85,8 @@ One WPF project with no packages, in `ClaudePanel/`:
 Run the checks:
 
 ```powershell
-dotnet publish ClaudePanel -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
-.\dist\ClaudePanel.exe --selftest | Out-Default
+dotnet publish SessionPanel -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+.\dist\SessionPanel.exe --selftest | Out-Default
 ```
 
 Sessions come from `%APPDATA%\Claude\claude-code-sessions` and their live status from `~\.claude\sessions`. A click opens a `claude://` link.
