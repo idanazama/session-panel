@@ -133,17 +133,33 @@ static unsafe class Mac
     // ---- notifications ----
 
     static nint center;
-    static string? refused;
 
-    /// <summary>What macOS said to the last request about notifications. For the check of the app.</summary>
-    public static string NotificationState => center == 0 ? "not available outside of the app" : refused ?? "no error";
+    static bool FindCenter()
+    {
+        if (!OperatingSystem.IsMacOS() || App is null || Send(Send(Class("NSBundle"), Sel("mainBundle")), Sel("bundleIdentifier")) == 0) return false; // macOS ends a program that asks without an app
+        NativeLibrary.Load("/System/Library/Frameworks/UserNotifications.framework/UserNotifications");
+        center = Send(Class("UNUserNotificationCenter"), Sel("currentNotificationCenter"));
+        return center != 0;
+    }
+
+    static readonly ManualResetEventSlim told = new();
+    static nint permission = -1;
+
+    /// <summary>What the user answered when macOS asked about notifications. For the check of the app.</summary>
+    public static string NotificationState()
+    {
+        if (!FindCenter()) return "only inside of the app";
+        Send(center, Sel("getNotificationSettingsWithCompletionHandler:"), Block((nint)(delegate* unmanaged<nint, nint, void>)&OnSettings));
+        told.Wait(3000);
+        return permission switch { 0 => "not answered yet", 1 => "NOT ALLOWED", 2 => "allowed", -1 => "macOS did not say", var other => $"{other}" };
+    }
+
+    [UnmanagedCallersOnly] static void OnSettings(nint block, nint settings) { permission = Send(settings, Sel("authorizationStatus")); told.Set(); }
 
     /// <summary>Asks for permission the first time. macOS remembers the answer.</summary>
     public static void SetUpNotifications()
     {
-        if (!OperatingSystem.IsMacOS() || App is null || Send(Send(Class("NSBundle"), Sel("mainBundle")), Sel("bundleIdentifier")) == 0) return; // macOS ends a program that asks without an app
-        NativeLibrary.Load("/System/Library/Frameworks/UserNotifications.framework/UserNotifications");
-        center = Send(Class("UNUserNotificationCenter"), Sel("currentNotificationCenter"));
+        if (!FindCenter()) return;
 
         var type = objc_allocateClassPair(Class("NSObject"), "SessionPanelNotifications", 0);
         class_addMethod(type, Sel("userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:"), (nint)(delegate* unmanaged<nint, nint, nint, nint, nint, void>)&OnClicked, "v@:@@@?");
@@ -163,7 +179,7 @@ static unsafe class Mac
         Send(content, Sel("setBody:"), Text(text));
         if (sound) Send(content, Sel("setSound:"), Send(Class("UNNotificationSound"), Sel("soundNamed:"), Text("Waiting.wav"))); // in the Resources of the app
         var request = Send(Class("UNNotificationRequest"), Sel("requestWithIdentifier:content:trigger:"), Text(id), content, 0);
-        Send(center, Sel("addNotificationRequest:withCompletionHandler:"), request, Block((nint)(delegate* unmanaged<nint, nint, void>)&OnAdded));
+        Send(center, Sel("addNotificationRequest:withCompletionHandler:"), request, 0);
         Send(content, Sel("release"));
     }
 
@@ -172,8 +188,7 @@ static unsafe class Mac
         if (center != 0) Send(center, Sel("removeDeliveredNotificationsWithIdentifiers:"), Send(Class("NSArray"), Sel("arrayWithObject:"), Text(id)));
     }
 
-    [UnmanagedCallersOnly] static void OnAnswer(nint block, byte allowed, nint error) => refused = error != 0 ? Read(error) : allowed == 0 ? "the user did not allow notifications" : null;
-    [UnmanagedCallersOnly] static void OnAdded(nint block, nint error) { if (error != 0) refused = Read(error); }
+    [UnmanagedCallersOnly] static void OnAnswer(nint block, byte allowed, nint error) { if (error != 0) Program.Log(new InvalidOperationException("Notifications: " + Read(error))); }
 
     [UnmanagedCallersOnly]
     static void OnClicked(nint self, nint selector, nint from, nint response, nint done)

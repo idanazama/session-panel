@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using Avalonia.Platform;
 using Avalonia.Themes.Simple;
 
@@ -23,12 +24,13 @@ static class Program
         using var single = new Mutex(true, "SessionPanel", out bool first);
         if (!first) { Console.WriteLine("Session Panel is already open."); return 0; }
 #endif
-        return AppBuilder.Configure<PanelApp>().UsePlatformDetect()
-            .With(new MacOSPlatformOptions { ShowInDock = false })
+        var app = AppBuilder.Configure<PanelApp>().UsePlatformDetect().With(new MacOSPlatformOptions { ShowInDock = false });
+        // The font of macOS itself. Without its name the text is in Helvetica, or missing: github.com/AvaloniaUI/Avalonia/issues/23023
+        if (OperatingSystem.IsMacOS()) app.With(new FontManagerOptions { DefaultFamilyName = ".AppleSystemUIFont" });
 #if DEMO
-            .WithInterFont()
+        else app.WithInterFont(); // the one that looks most like it
 #endif
-            .StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
+        return app.StartWithClassicDesktopLifetime(args, ShutdownMode.OnExplicitShutdown);
     }
 
     /// <summary>What works on this computer, in numbers only: no names and no questions of sessions, so that it can be sent to someone else.</summary>
@@ -48,6 +50,7 @@ static class Program
             On the panel: waiting {rows.Count(r => r.Kind == Kind.Ask)}, working {rows.Count(r => r.Kind == Kind.Run)}, finished {rows.Count(r => r.Kind == Kind.Done)}
             Shortcut {Shortcut.Show(state.OpenKeys)}: {Free(1, state.OpenKeys)}
             Shortcut {Shortcut.Show(state.AddKeys)}: {Free(2, state.AddKeys)}
+            Notifications: {Mac.NotificationState()}
             Opens at login: {(Mac.OpensAtLogin ? "yes" : "no")}
             Less motion: {(Mac.Motion ? "no" : "yes")}
             Errors saved: {(File.Exists(Path.Combine(Folder, "error.log")) ? File.ReadLines(Path.Combine(Folder, "error.log")).First() : "none")}

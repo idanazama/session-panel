@@ -16,7 +16,7 @@ picture() { screencapture -x "$out/$1.png" || echo "no picture $1"; }
 running() { pgrep -x SessionPanel >/dev/null && echo "$1: running" || echo "$1: NOT RUNNING"; }
 
 rm -rf "/Applications/Session Panel.app"; cp -R "dist/Session Panel.app" /Applications/
-open "/Applications/Session Panel.app"; sleep 9
+open "/Applications/Session Panel.app"; sleep 3; picture 0-first-seconds; sleep 5
 running "after opening"; picture 1-open
 session 4 "Rename the API fields" "Keep the old names too?" 0; sleep 6
 running "after a new question"; picture 2-new-question
