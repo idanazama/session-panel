@@ -2,7 +2,7 @@
 
 See which Claude Code session needs you. A small window for Windows and Mac that shows all of them.
 
-[![Download for Windows 11](docs/download-windows.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel.exe) [![Download for Mac, beta, for Apple chips](docs/download-mac.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel-mac-arm64.zip)
+[![Download for Windows from the Microsoft Store, coming soon](docs/download-store.svg)](https://apps.microsoft.com/detail/9P7MK6X1GGRN) [![Download for Windows without the Store](docs/download-windows.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel.exe) [![Download for Mac, beta, for Apple chips](docs/download-mac.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel-mac-arm64.zip)
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
@@ -18,25 +18,29 @@ Turn the sound on to hear the explanation. The sessions in the video are example
 - **Goes back and forward** between the last sessions you were in.
 - **Pin** a session to keep it at the top. **Star** a session to put it first in its list.
 - **Cleans up** old sessions from the panel. They stay in Claude.
-- **Tells you** with a notification when a starred session starts to wait. In the settings you can choose all sessions, or none.
+- **Tells you** with a notification when a starred session starts to wait. The Store version and the Mac version also play a short sound. In the settings you can choose all sessions, or none.
 - **Folds** to a small label, for example "3 waiting".
 - Six colors, light and dark, three text sizes, any window size.
 
 ## Install
 
-### Windows
+### Windows, from the Microsoft Store
 
-1. Click **Download for Windows** above, and put the file in a folder where it can stay, for example a new folder in Documents.
+**Coming soon:** Microsoft is checking this version, and until then the Store page is empty. It will be the easiest way: click **Get**, and open **Session Panel** from the Start menu. There is no warning, nothing else to install, and the Store updates it by itself.
+
+### Windows, without the Store
+
+1. Click the second button above, and put the file in a folder where it can stay, for example a new folder in Documents.
 2. Double-click it. Windows shows a blue warning, because the program is not signed: click **More info**, then **Run anyway**. If your company blocks it, ask your IT team.
 3. If Windows says that .NET is missing, install the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, version 9 or later) from Microsoft, and open the panel again. Many developers already have it.
 
-It needs Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet.
+Both need Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet.
 
 **Update:** click **Quit** in the settings, and put the new file in place of the old one. Your settings stay. **Remove:** turn off **Start with Windows**, click **Quit**, and delete the folder.
 
 ### Mac (beta)
 
-1. Click **Download for Mac** above, open the zip, and move **Session Panel** to Applications.
+1. Click the third button above, open the zip, and move **Session Panel** to Applications.
 2. Open it. The first time, macOS says that it does not know the developer. Go to **System Settings > Privacy & Security** and click **Open Anyway**. If your company blocks it, ask your IT team.
 3. macOS asks if Session Panel may send notifications. Click **Allow** to know when a session waits for you.
 
@@ -44,7 +48,7 @@ It needs a Mac with an Apple chip (M1 or later) and macOS 14 or later. It is new
 
 **Update:** quit the panel and put the new app in place of the old one. **Remove:** turn off **Open at login**, quit, and move the app to the Trash.
 
-### On both
+### On every computer
 
 You need the Claude desktop app, with Claude Code sessions on this computer. Cloud sessions do not show. To open the panel every time the computer starts, click the gear and turn on **Start with Windows** or **Open at login**.
 

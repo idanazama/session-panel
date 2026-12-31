@@ -3,6 +3,7 @@ name: Mac
 on:
   push:
     branches: [main, mac]
+    paths: ['mac/**', 'SessionPanel/**', '.github/workflows/mac.yml']
   workflow_dispatch:
 permissions:
   contents: read
