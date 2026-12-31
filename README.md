@@ -23,30 +23,33 @@ Turn the sound on to hear the explanation. The sessions in the video are example
 
 - Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet. There is no Mac version.
 - The Claude desktop app, with Claude Code sessions on this computer. Cloud sessions do not show.
-- .NET Desktop Runtime 9 or later. The installer offers to install version 10 if it is missing.
+- .NET Desktop Runtime 9 or later, from Microsoft. Many developers already have it.
 
 ## Install
 
-1. Download the zip from the [latest release](../../releases/latest) and take all the files out of it.
-2. Open PowerShell in that folder and run:
+1. **[Download SessionPanel.exe](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel.exe)**
+2. Put it in a folder where it can stay, for example a new folder in Documents.
+3. Double-click it.
+
+That is all. To open it every time Windows starts, click the gear and turn on **Start with Windows**.
+
+**Windows shows a blue warning?** The program is not signed. Click **More info**, then **Run anyway**. If your company blocks it, ask your IT team.
+
+**Windows says that .NET is missing?** Install the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64) from Microsoft, then open the panel again.
+
+**Update:** click **Quit** in the settings, and put the new file in place of the old one. Your settings stay.
+
+**Remove:** turn off **Start with Windows**, click **Quit**, and delete the folder.
+
+### With a script
+
+If you want an entry in the Start menu, download the zip from the [latest release](../../releases/latest), take all the files out of it, and run this in PowerShell in that folder:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-It installs only for you and needs no admin rights. If .NET is missing, Windows asks for permission to install it.
-
-The program is not signed, so Windows may warn you the first time. If your company blocks it, ask your IT team.
-
-**From the source code:** clone the repository and run the same command. It builds the program first, and needs the .NET SDK 9 or later.
-
-**Update:** run the installer of the new version. Your settings stay.
-
-**Remove:**
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\install.ps1 -Uninstall
-```
+Run it with `-Uninstall` to remove the panel. In a clone of this repository the same command builds the program first, and needs the .NET SDK 9 or later.
 
 ## Use
 
@@ -64,7 +67,7 @@ The X only hides the panel. To stop it, open the settings and click **Quit**.
 
 ## Good to know
 
-- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved beside the program, in `%LOCALAPPDATA%\Programs\SessionPanel\state.json`.
+- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved in `state.json`, beside the program.
 - **It can break after a Claude update.** It reads Claude's own files, and their format is not documented. If the panel shows nothing after an update, look for a new version here.
 - **Load:** about 1% of one processor core when idle, and about 130 MB of memory.
 - **Not an official product.** It is not made, supported or approved by Anthropic. Claude is a trademark of Anthropic.
