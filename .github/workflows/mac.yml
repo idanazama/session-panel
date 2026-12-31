@@ -2,7 +2,7 @@
 name: Mac
 on:
   push:
-    branches: [mac]
+    branches: [main, mac]
   workflow_dispatch:
 permissions:
   contents: read

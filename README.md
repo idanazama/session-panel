@@ -2,7 +2,7 @@
 
 See which Claude Code session needs you. A small window for Windows and Mac that shows all of them.
 
-[![Download for Windows, from the Microsoft Store](docs/download-windows.svg)](https://apps.microsoft.com/detail/9P7MK6X1GGRN) [![Download for Mac, beta, for Apple chips](docs/download-mac.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel-mac-arm64.zip)
+[![Download for Windows 11](docs/download-windows.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel.exe) [![Download for Mac, beta, for Apple chips](docs/download-mac.svg)](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel-mac-arm64.zip)
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
@@ -26,12 +26,13 @@ Turn the sound on to hear the explanation. The sessions in the video are example
 
 ### Windows
 
-1. Click **Download for Windows** above, and then **Get** in the Microsoft Store.
-2. Open **Session Panel** from the Start menu.
+1. Click **Download for Windows** above, and put the file in a folder where it can stay, for example a new folder in Documents.
+2. Double-click it. Windows shows a blue warning, because the program is not signed: click **More info**, then **Run anyway**. If your company blocks it, ask your IT team.
+3. If Windows says that .NET is missing, install the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, version 9 or later) from Microsoft, and open the panel again. Many developers already have it.
 
-It needs Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet. The Store updates it by itself.
+It needs Windows 11 (64-bit). Windows 10 should work too, but nobody has tried it yet.
 
-**No Store on your computer?** See [Windows without the Store](#windows-without-the-store).
+**Update:** click **Quit** in the settings, and put the new file in place of the old one. Your settings stay. **Remove:** turn off **Start with Windows**, click **Quit**, and delete the folder.
 
 ### Mac (beta)
 
@@ -47,13 +48,7 @@ It needs a Mac with an Apple chip (M1 or later) and macOS 14 or later. It is new
 
 You need the Claude desktop app, with Claude Code sessions on this computer. Cloud sessions do not show. To open the panel every time the computer starts, click the gear and turn on **Start with Windows** or **Open at login**.
 
-### Windows without the Store
-
-1. **[Download SessionPanel.exe](https://github.com/idanazama/session-panel/releases/latest/download/SessionPanel.exe)** and put it in a folder where it can stay.
-2. Double-click it. Windows shows a blue warning, because the program is not signed: click **More info**, then **Run anyway**. If your company blocks it, ask your IT team.
-3. If Windows says that .NET is missing, install the [.NET Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (x64, version 9 or later) from Microsoft, and open the panel again.
-
-**Update:** click **Quit** in the settings, and put the new file in place of the old one. Your settings stay. **Remove:** turn off **Start with Windows**, click **Quit**, and delete the folder.
+### Windows, with a script
 
 For an entry in the Start menu, download the zip from the [latest release](../../releases/latest), take all the files out of it, and run this in PowerShell in that folder:
 
