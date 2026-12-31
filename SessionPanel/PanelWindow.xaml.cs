@@ -12,6 +12,7 @@ using Microsoft.Win32;
 using Forms = System.Windows.Forms;
 #if STORE
 using Windows.ApplicationModel;
+using Windows.UI.Notifications;
 #endif
 
 namespace SessionPanel;
@@ -63,7 +64,11 @@ public partial class PanelWindow : Window
     string drawn = "", pill = "";
     int asking = -1;
     Action? undo;
+#if STORE
+    readonly HashSet<string> alerted = []; // the sessions with a notification in the notification center
+#else
     string? alerted;      // the session a click on the notification opens; null opens the panel
+#endif
     bool byKeyboard;      // opened with the shortcut: folds back after a choice made with the keyboard
     bool placed;
     (Kind Kind, List<Row> Old, List<Row> All)? cleaning; // what the open cleanup question is about
@@ -256,8 +261,33 @@ public partial class PanelWindow : Window
     void Alert()
     {
         var fresh = Board.NewlyWaiting(rows, told, DateTimeOffset.Now);
-        if (!placed) return; // the first round only learns what was already waiting
         fresh.RemoveAll(r => state.Notify == Notify.Off || (state.Notify == Notify.Starred && !r.Starred) || IsWatching(r.S.Id));
+        if (placed) ShowAlerts(fresh); // the first round only learns what was already waiting
+    }
+
+#if STORE
+    // Every session has a notification of its own. It stays in the notification center for as long as the session waits.
+    void ShowAlerts(List<Row> fresh)
+    {
+        foreach (var row in fresh)
+        {
+            var toast = new Windows.Data.Xml.Dom.XmlDocument();
+            toast.LoadXml($"""<toast activationType="protocol" launch="claude://claude.ai/epitaxy/{row.S.Id}"><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>""");
+            var texts = toast.GetElementsByTagName("text");
+            texts[0].InnerText = row.S.Title;
+            texts[1].InnerText = row.Question!;
+            ToastNotificationManager.CreateToastNotifier().Show(new(toast) { Tag = row.S.Id });
+            alerted.Add(row.S.Id);
+        }
+        foreach (var id in alerted.Except(rows.Where(r => r.Kind == Kind.Ask).Select(r => r.S.Id)).ToList())
+        {
+            ToastNotificationManager.History.Remove(id);
+            alerted.Remove(id);
+        }
+    }
+#else
+    void ShowAlerts(List<Row> fresh)
+    {
         if (fresh.Count == 0) return;
         alerted = fresh.Count == 1 ? fresh[0].S.Id : null;
         if (fresh.Count == 1) ShowAlert(fresh[0].S.Title, fresh[0].Question!);
@@ -267,6 +297,7 @@ public partial class PanelWindow : Window
     // Windows takes up to 63 letters for the title and 255 for the text.
     void ShowAlert(string title, string text) =>
         tray.ShowBalloonTip(0, title.Length > 60 ? title[..60] + "…" : title, text.Length > 250 ? text[..250] + "…" : text, Forms.ToolTipIcon.None);
+#endif
 
     /// <summary>Claude is in front and shows this session, so the question is already before the user's eyes.</summary>
     bool IsWatching(string id)
@@ -649,7 +680,11 @@ public partial class PanelWindow : Window
             tray.Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize);
         tray.Visible = true;
         tray.MouseClick += (_, _) => Open(byKeyboard: true);
+#if STORE
+        alerted.UnionWith(ToastNotificationManager.History.GetHistory().Select(t => t.Tag)); // left from the last run
+#else
         tray.BalloonTipClicked += (_, _) => { if (alerted is { } id) OpenInClaude($"claude.ai/epitaxy/{id}"); else Open(byKeyboard: true); };
+#endif
     }
 
 #if STORE
