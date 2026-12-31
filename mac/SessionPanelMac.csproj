@@ -13,11 +13,12 @@
     <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <InvariantGlobalization>true</InvariantGlobalization>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <!-- The rules are the same on Windows and Mac. Only the window and what talks to the system differ. -->
-    <Compile Include="../SessionPanel/Board.cs;../SessionPanel/Views.cs;../SessionPanel/History.cs;../SessionPanel/Palette.cs" />
-    <AvaloniaResource Include="icon.png" />
+    <Compile Include="../SessionPanel/Board.cs;../SessionPanel/Views.cs;../SessionPanel/History.cs;../SessionPanel/Palette.cs;../SessionPanel/SelfTest.cs" />
+    <AvaloniaResource Include="icon.png;menubar.png" />
     <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
     <PackageReference Include="Avalonia.Themes.Simple" Version="12.2.2" />
   </ItemGroup>

@@ -6,7 +6,7 @@
         Topmost="True" SizeToContent="WidthAndHeight" TransparencyLevelHint="Transparent" Background="Transparent"
         FontSize="13" Foreground="{DynamicResource Text}">
   <Window.Resources>
-    <!-- Drawn on 24 x 24, from Lucide (ISC license, see LICENSE). -->
+    <!-- Drawn on 24 x 24, from Lucide (ISC license, see NOTICES.md). -->
     <StreamGeometry x:Key="Plus">M5 12h14M12 5v14</StreamGeometry>
     <StreamGeometry x:Key="Minus">M5 12h14</StreamGeometry>
     <StreamGeometry x:Key="Cross">M18 6L6 18M6 6l12 12</StreamGeometry>

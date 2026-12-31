@@ -34,6 +34,7 @@ public partial class PanelWindow : Window
     Action? undo;
     bool byKeyboard;      // opened with the shortcut: folds back after a choice made with the keyboard
     bool placed;
+    readonly HashSet<string> alerted = []; // the sessions with a notification in the notification center
     (Kind Kind, List<Row> Old, List<Row> All)? cleaning; // what the open cleanup question is about
     (PixelPoint Mouse, double Width, double Height, string Edge)? resizing;
     int? foldedTop;       // where the folded label was before it opened, to fold back to the same spot
@@ -67,6 +68,8 @@ public partial class PanelWindow : Window
         SetCollapsed(state.Collapsed);
         if (state is { X: int x, Y: int y }) Position = new(x, y);
         Opened += OnFirstOpen;
+        Mac.ListenToHotKeys(id => Dispatcher.UIThread.Post(() => { if (id == OpenId) Toggle(); else AddCurrent(); }));
+        Mac.NotificationClicked = id => Dispatcher.UIThread.Post(() => OpenInClaude($"claude.ai/epitaxy/{id}"));
         KeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape || e.Handled) return;
@@ -80,7 +83,9 @@ public partial class PanelWindow : Window
         Opened -= OnFirstOpen;
         if (state.X is null) Position = new((int)(WorkArea.Right - (Bounds.Width + 24) * DesktopScaling), (int)(WorkArea.Y + 48 * DesktopScaling));
         KeepOnScreen();
+        Mac.ShowOnAllDesktops(TryGetPlatformHandle()?.Handle ?? 0);
 #if !DEMO
+        Mac.SetUpNotifications();
         await Watch();
 #else
         await Task.CompletedTask;
@@ -113,12 +118,34 @@ public partial class PanelWindow : Window
             foreach (var s in sessions.Where(s => !s.Archived && s.Focused > 0).OrderBy(s => s.Focused)) history.See(s.Id, DateTimeOffset.Now);
         else if (Current() is { } here) history.See(here.Id, DateTimeOffset.Now);
         Draw();
+        Alert();
+    }
+
+    /// <summary>Every session has a notification of its own. It stays in the notification center for as long as the session waits.</summary>
+    void Alert()
+    {
+        var fresh = Board.NewlyWaiting(rows, told, DateTimeOffset.Now);
+        if (!placed) return; // the first round only learns what was already waiting
+        bool sound = state.Sound; // once, also when several sessions begin to wait together
+        foreach (var row in fresh.Where(r => state.Notify == Notify.All || (state.Notify == Notify.Starred && r.Starred)))
+        {
+            if (Current()?.Id == row.S.Id && SessionStore.IsClaude(Mac.FrontProcess)) continue; // the question is already before the user's eyes
+            Mac.Notify(row.S.Id, row.S.Title, row.Question!, sound);
+            alerted.Add(row.S.Id);
+            sound = false;
+        }
+        foreach (var id in alerted.Except(rows.Where(r => r.Kind == Kind.Ask).Select(r => r.S.Id)).ToList())
+        {
+            Mac.TakeBack(id);
+            alerted.Remove(id);
+        }
     }
 
     void Draw()
     {
         var now = DateTimeOffset.Now;
         rows = state.Rows(sessions, live, now);
+        Views.Motion = Mac.Motion;
         var sections = Views.Sections(rows, expanded, state.DoneFolded, history.Here, now);
 
         // Drawing again would drop the hover and the keyboard focus, so only a real change is drawn.
@@ -313,6 +340,24 @@ public partial class PanelWindow : Window
     /// <summary>The session the user looked at last in Claude.</summary>
     Session? Current() => sessions.Where(s => !s.Archived && s.Focused > 0).MaxBy(s => s.Focused);
 
+    /// <summary>Only adds: a key that also removes takes away sessions by mistake. One that is already here comes to the top of its list.</summary>
+    async void AddCurrent()
+    {
+        await Refresh();
+        if (Current() is not { } s) return;
+        if (!IsVisible) { SetCollapsed(true); Show(); }
+        bool here = rows.Any(r => r.S.Id == s.Id);
+        var undoIt = state.Remember(s.Id);
+        if (!state.Pins.Contains(s.Id)) state.Add(s.Id);
+        Draw();
+        if (here) ShowToast($"Already here: {s.Title}"); else ShowToast($"Added: {s.Title}", () => { undoIt(); Draw(); });
+    }
+
+    void Toggle()
+    {
+        if (IsVisible && !state.Collapsed) SetCollapsed(true); else Open(byKeyboard: true);
+    }
+
     void ShowToast(string text, Action? undoIt = null)
     {
         undo = undoIt;
@@ -341,6 +386,7 @@ public partial class PanelWindow : Window
         SetCollapsed(false);
         Show();
         if (!byKeyboard) return;
+        Mac.BringForward();
         Activate();
         Dispatcher.UIThread.Post(() => FocusRow(rows.FirstOrDefault()?.S.Id), DispatcherPriority.Input);
     }
@@ -574,6 +620,7 @@ public partial class PanelWindow : Window
 
     // ---- shortcuts ----
 
+    const int OpenId = 1, AddId = 2;
     Button? picking; // the settings button whose shortcut the user is choosing
     bool picked;     // chosen, and the keys are still down
 
@@ -582,7 +629,13 @@ public partial class PanelWindow : Window
     {
         picking = button;
         picked = false;
-        KeysHint.Text = button is not null ? "Hold two of ⌃, ⌥, ⇧ and ⌘, and press a key. Esc keeps the old one." : "Click a shortcut to change it.";
+        // While the user chooses, the current shortcuts have to arrive here as ordinary keys.
+        List<string> taken = [];
+        if (!Mac.SetHotKey(OpenId, button is null ? Shortcut.Parse(state.OpenKeys) : null) && button is null) taken.Add(Shortcut.Show(state.OpenKeys));
+        if (!Mac.SetHotKey(AddId, button is null ? Shortcut.Parse(state.AddKeys) : null) && button is null) taken.Add(Shortcut.Show(state.AddKeys));
+        KeysHint.Text = button is not null ? "Hold two of ⌃, ⌥, ⇧ and ⌘, and press a key. Esc keeps the old one."
+            : taken.Count > 0 ? $"Taken by another app: {string.Join(", ", taken)}"
+            : "Click a shortcut to change it.";
         ShowKeys();
     }
 
@@ -617,8 +670,10 @@ public partial class PanelWindow : Window
         bool open = picking == OpenKeys;
         if (Shortcut.From(e.KeyModifiers, e.Key) is not { } keys) KeysHint.Text = "Not enough: hold two of ⌃, ⌥, ⇧ and ⌘, and press a key.";
         else if (keys == (open ? state.AddKeys : state.OpenKeys)) KeysHint.Text = $"{Shortcut.Show(keys)} is already the other shortcut. Press other keys.";
+        else if (!Mac.SetHotKey(open ? OpenId : AddId, Shortcut.Parse(keys))) KeysHint.Text = $"{Shortcut.Show(keys)} is used by another app. Press other keys.";
         else
         {
+            Mac.SetHotKey(open ? OpenId : AddId, null); // it starts to work once the keys are up, so that this press does not set it off
             if (open) state.OpenKeys = keys; else state.AddKeys = keys;
             state.Save();
             picked = true;

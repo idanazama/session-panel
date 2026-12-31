@@ -1,5 +1,9 @@
+#if MAC
+using Avalonia.Input;
+#else
 using System.IO;
 using System.Windows.Input;
+#endif
 
 namespace SessionPanel;
 
@@ -128,12 +132,21 @@ static class SelfTest
         way.Open("a", Now.AddSeconds(10)); way.See("e", Now.AddSeconds(30));
         Is(Arrows(), "a<e>-", "a session that never opened in Claude is not where the user is");
 
+#if MAC
+        const KeyModifiers CtrlAlt = KeyModifiers.Control | KeyModifiers.Alt;
+        Is(Shortcut.Show("Ctrl+Alt+1"), "⌃⌥1", "a shortcut shows the way a Mac writes it");
+        Is(Shortcut.From(CtrlAlt | KeyModifiers.Meta, Key.K), "Ctrl+Alt+Cmd+K", "Command can be one of the keys");
+        Is(Shortcut.From(KeyModifiers.Meta, Key.C), null, "one key besides the letter is not enough");
+        Is(Shortcut.Code(Key.D1), 0x12u, "macOS knows the 1 by its place on the keyboard");
+        Is(Enum.GetValues<Key>().Distinct().Where(k => Shortcut.Code(k) is not null).GroupBy(Shortcut.Code).Count(g => g.Count() > 1), 0, "no two keys have the same place");
+#else
         const ModifierKeys CtrlAlt = ModifierKeys.Control | ModifierKeys.Alt;
-        Is(Shortcut.From(CtrlAlt, Key.D1), "Ctrl+Alt+1", "a shortcut reads the way people write it");
         Is(Shortcut.From(ModifierKeys.Control, Key.C), null, "one of Ctrl, Alt and Shift is not enough");
         Is(Shortcut.From(CtrlAlt | ModifierKeys.Windows, Key.A), null, "the Windows key is not ours");
-        Is(Shortcut.From(CtrlAlt, Key.LeftCtrl), null, "a shortcut needs a key besides Ctrl, Alt and Shift");
         Is(Shortcut.Show("Ctrl+Alt+" + Key.OemTilde), "Ctrl+Alt+`", "a key shows the sign that is on it");
+#endif
+        Is(Shortcut.From(CtrlAlt, Key.D1), "Ctrl+Alt+1", "a shortcut reads the way people write it");
+        Is(Shortcut.From(CtrlAlt, Key.LeftCtrl), null, "a shortcut needs a key besides Ctrl, Alt and Shift");
         foreach (var bad in new[] { null, "", "1", "Ctrl+C", "Ctrl+Alt", "Ctrl+Alt+Nope", "x+y" }) Is(Shortcut.Parse(bad), null, $"'{bad}' in the settings file is no shortcut");
         foreach (var key in Enum.GetValues<Key>().Where(k => Shortcut.From(CtrlAlt, k) is not null))
             Is(Shortcut.Parse(Shortcut.From(CtrlAlt, key))?.Key, key, $"{key} is read back as it was saved");

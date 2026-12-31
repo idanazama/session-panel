@@ -24,7 +24,7 @@ public static class Shortcut
             if (found.Name is null) return null;
             all |= found.Key;
         }
-        Key? key = Keys.Where(k => k.Value == last).Select(k => (Key?)k.Key).FirstOrDefault();
+        Key? key = Keys.Where(k => k.Value.Name == last).Select(k => (Key?)k.Key).FirstOrDefault();
         return key is { } k && From(all, k) is not null ? new(k, all) : null;
     }
 
@@ -34,18 +34,24 @@ public static class Shortcut
     public static string Show(string text) =>
         Parse(text) is { } g ? string.Concat(Modifiers.Where(m => g.KeyModifiers.HasFlag(m.Key)).Select(m => m.Sign)) + Name(g.Key) : text;
 
-    static string? Name(Key key) => Keys.GetValueOrDefault(key);
+    static string? Name(Key key) => Keys.TryGetValue(key, out var k) ? k.Name : null;
 
-    static readonly Dictionary<Key, string> Keys = new()
+    /// <summary>The number macOS has for this key: its place on the keyboard.</summary>
+    public static uint? Code(Key key) => Keys.TryGetValue(key, out var k) ? k.Code : null;
+
+    static readonly Dictionary<Key, (string Name, uint Code)> Keys = new()
     {
-        [Key.Space] = "Space", [Key.OemMinus] = "-", [Key.OemPlus] = "=", [Key.OemComma] = ",", [Key.OemPeriod] = ".", [Key.OemQuestion] = "/",
-        [Key.OemSemicolon] = ";", [Key.OemQuotes] = "'", [Key.OemOpenBrackets] = "[", [Key.OemCloseBrackets] = "]", [Key.OemPipe] = "\\", [Key.OemTilde] = "`",
+        [Key.Space] = ("Space", 0x31), [Key.OemMinus] = ("-", 0x1B), [Key.OemPlus] = ("=", 0x18), [Key.OemComma] = (",", 0x2B), [Key.OemPeriod] = (".", 0x2F), [Key.OemQuestion] = ("/", 0x2C),
+        [Key.OemSemicolon] = (";", 0x29), [Key.OemQuotes] = ("'", 0x27), [Key.OemOpenBrackets] = ("[", 0x21), [Key.OemCloseBrackets] = ("]", 0x1E), [Key.OemPipe] = ("\\", 0x2A), [Key.OemTilde] = ("`", 0x32),
     };
 
     static Shortcut()
     {
-        for (var k = Key.A; k <= Key.Z; k++) Keys[k] = k.ToString();
-        for (var k = Key.D0; k <= Key.D9; k++) Keys[k] = $"{k - Key.D0}";
-        for (var k = Key.F1; k <= Key.F12; k++) Keys[k] = k.ToString();
+        byte[] letters = [0x00, 0x0B, 0x08, 0x02, 0x0E, 0x03, 0x05, 0x04, 0x22, 0x26, 0x28, 0x25, 0x2E, 0x2D, 0x1F, 0x23, 0x0C, 0x0F, 0x01, 0x11, 0x20, 0x09, 0x0D, 0x07, 0x10, 0x06];
+        byte[] digits = [0x1D, 0x12, 0x13, 0x14, 0x15, 0x17, 0x16, 0x1A, 0x1C, 0x19];
+        byte[] functions = [0x7A, 0x78, 0x63, 0x76, 0x60, 0x61, 0x62, 0x64, 0x65, 0x6D, 0x67, 0x6F];
+        for (int i = 0; i < letters.Length; i++) Keys[Key.A + i] = ((Key.A + i).ToString(), letters[i]);
+        for (int i = 0; i < digits.Length; i++) Keys[Key.D0 + i] = ($"{i}", digits[i]);
+        for (int i = 0; i < functions.Length; i++) Keys[Key.F1 + i] = ((Key.F1 + i).ToString(), functions[i]);
     }
 }
