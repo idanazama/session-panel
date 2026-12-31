@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
@@ -613,6 +614,8 @@ public partial class PanelWindow : Window
         TopSwitch.IsChecked = state.OnTop;
         TopSwitch.Click += (_, _) => { state.OnTop = TopSwitch.IsChecked == true; state.Save(); Apply(); };
         StartSwitch.Click += (_, _) => StartWithWindows(StartSwitch.IsChecked == true);
+        VersionText.Text = GetType().Assembly.GetName().Version!.ToString(3);
+        Logo.Source = BitmapDecoder.Create(new Uri("pack://application:,,,/panel.ico"), BitmapCreateOptions.None, BitmapCacheOption.OnLoad).Frames.MaxBy(f => f.PixelWidth);
         Apply();
     }
 
@@ -656,6 +659,12 @@ public partial class PanelWindow : Window
         using var key = Registry.CurrentUser.CreateSubKey(RunKey);
         if (on) key.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
         else key.DeleteValue(RunName, throwOnMissingValue: false);
+    }
+
+    void OnMaker(object sender, RoutedEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo("https://github.com/idanazama") { UseShellExecute = true })?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception) { ShowToast("Could not open the browser"); }
     }
 
     void OnQuit(object sender, RoutedEventArgs e)

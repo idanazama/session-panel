@@ -93,4 +93,4 @@ Sessions come from `%APPDATA%\Claude\claude-code-sessions` and their live status
 
 ## License
 
-[MIT](LICENSE)
+Made by [Idan Azama](https://github.com/idanazama). [MIT](LICENSE) license.
