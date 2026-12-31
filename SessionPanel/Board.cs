@@ -255,7 +255,7 @@ public sealed class SessionStore(string roaming, string local)
 public enum Notify { Off, Starred, All }
 public enum Look { Auto, Light, Dark }
 
-/// <summary>What the user chose: pins, stars, additions, removals, settings and where the panel sits. Kept beside the program.</summary>
+/// <summary>What the user chose: pins, stars, additions, removals, settings and where the panel sits.</summary>
 public sealed class PanelState
 {
     /// <summary>On the panel until unpinned, whatever they are doing.</summary>
@@ -286,7 +286,7 @@ public sealed class PanelState
 
     const string DefaultOpenKeys = "Ctrl+Alt+1", DefaultAddKeys = "Ctrl+Alt+2";
 
-    static readonly string FilePath = Path.Combine(AppContext.BaseDirectory, "state.json");
+    static readonly string FilePath = Path.Combine(Program.Folder, "state.json");
     static readonly JsonSerializerOptions Options = new() { WriteIndented = true };
 
     public static PanelState Load()

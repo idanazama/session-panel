@@ -18,6 +18,14 @@
     <TieredPGO>false</TieredPGO>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
+  <!-- The Microsoft Store build (store/build.ps1). It brings .NET along, and leaves settings and startup to Windows. -->
+  <PropertyGroup Condition="'$(Store)' == 'true'">
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <DebugType>none</DebugType>
+    <DefineConstants>$(DefineConstants);STORE</DefineConstants>
+  </PropertyGroup>
   <ItemGroup>
     <Resource Include="panel.ico" />
     <Using Remove="System.Windows.Forms" />

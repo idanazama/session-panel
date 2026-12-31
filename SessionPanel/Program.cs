@@ -7,6 +7,14 @@ namespace SessionPanel;
 
 static class Program
 {
+    /// <summary>Where the settings are kept: beside the program. The folder of a Store app is read-only, so there it is the app's data folder.</summary>
+    public static readonly string Folder =
+#if STORE
+        Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SessionPanel")).FullName;
+#else
+        AppContext.BaseDirectory;
+#endif
+
     [STAThread]
     static int Main(string[] args)
     {
@@ -30,7 +38,7 @@ static class Program
 
     public static void Log(Exception e)
     {
-        try { File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "error.log"), $"{DateTime.Now:s} {e}"); }
+        try { File.WriteAllText(Path.Combine(Folder, "error.log"), $"{DateTime.Now:s} {e}"); }
         catch (IOException) { }
     }
 }

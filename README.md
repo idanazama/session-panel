@@ -67,7 +67,7 @@ The X only hides the panel. To stop it, open the settings and click **Quit**.
 
 ## Good to know
 
-- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved in `state.json`, beside the program.
+- **Privacy:** the panel only reads files that Claude keeps on your computer. It never changes them and sends nothing over the network. Your choices are saved in `state.json`, beside the program. More in [PRIVACY.md](PRIVACY.md).
 - **It can break after a Claude update.** It reads Claude's own files, and their format is not documented. If the panel shows nothing after an update, look for a new version here.
 - **Load:** about 1% of one processor core when idle, and about 130 MB of memory.
 - **Not an official product.** It is not made, supported or approved by Anthropic. Claude is a trademark of Anthropic.
@@ -91,6 +91,8 @@ Run the checks:
 dotnet publish SessionPanel -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
 .\dist\SessionPanel.exe --selftest | Out-Default
 ```
+
+`store/build.ps1` makes the package for the Microsoft Store.
 
 Sessions come from the `claude-code-sessions` folder in Claude's data folder, which is not in the same place on every computer (see `SessionsDirs` in `Board.cs`). Their live status comes from `~\.claude\sessions`. A click opens a `claude://` link.
 

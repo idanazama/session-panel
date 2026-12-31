@@ -10,6 +10,9 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using Forms = System.Windows.Forms;
+#if STORE
+using Windows.ApplicationModel;
+#endif
 
 namespace SessionPanel;
 
@@ -593,7 +596,7 @@ public partial class PanelWindow : Window
         SettingsPage.Visibility = BackButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
         Arrows.Visibility = Scroll.Visibility = show ? Visibility.Collapsed : Visibility.Visible;
         HeaderText.Text = show ? "Settings" : "My sessions";
-        if (show) StartSwitch.IsChecked = StartsWithWindows();
+        if (show) ShowStart();
         Draw();
     }
 
@@ -648,10 +651,28 @@ public partial class PanelWindow : Window
         tray.BalloonTipClicked += (_, _) => { if (alerted is { } id) OpenInClaude($"claude.ai/epitaxy/{id}"); else Open(byKeyboard: true); };
     }
 
-    static bool StartsWithWindows()
+#if STORE
+    // Windows starts a Store app through the task in its manifest.
+    async void ShowStart() => StartSwitch.IsChecked = Starts((await StartupTask.GetAsync(RunName)).State);
+
+    async void StartWithWindows(bool on)
+    {
+        var task = await StartupTask.GetAsync(RunName);
+        if (!on) task.Disable();
+        else if (!Starts(await task.RequestEnableAsync()))
+        {
+            // Turned off in Windows itself, it can only be turned on there.
+            StartSwitch.IsChecked = false;
+            Process.Start(new ProcessStartInfo("ms-settings:startupapps") { UseShellExecute = true })?.Dispose();
+        }
+    }
+
+    static bool Starts(StartupTaskState state) => state is StartupTaskState.Enabled or StartupTaskState.EnabledByPolicy;
+#else
+    void ShowStart()
     {
         using var key = Registry.CurrentUser.OpenSubKey(RunKey);
-        return key?.GetValue(RunName) is not null;
+        StartSwitch.IsChecked = key?.GetValue(RunName) is not null;
     }
 
     static void StartWithWindows(bool on)
@@ -660,6 +681,7 @@ public partial class PanelWindow : Window
         if (on) key.SetValue(RunName, $"\"{Environment.ProcessPath}\"");
         else key.DeleteValue(RunName, throwOnMissingValue: false);
     }
+#endif
 
     void OnMaker(object sender, RoutedEventArgs e)
     {
