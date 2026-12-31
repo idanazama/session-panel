@@ -22,11 +22,17 @@ session 4 "Rename the API fields" "Keep the old names too?" 0; sleep 6
 running "after a new question"; picture 2-new-question
 osascript -e 'tell application "System Events" to key code 18 using {control down, option down}' && sleep 3; picture 3-shortcut-folds
 osascript -e 'tell application "System Events" to key code 18 using {control down, option down}' && sleep 3; picture 4-shortcut-opens
-log show --last 1m --info --style compact --predicate 'eventMessage CONTAINS[c] "sessionpanel" AND process != "log"' > "$out/notifications.log" 2>&1
-grep -iE "usernot|NotificationCenter|ncprefs" "$out/notifications.log" | grep -iE "auth|allow|deni|request|sign|prompt|error" | cut -c1-330 | head -25
+log show --last 1m --info --style compact --predicate 'process == "usernoted"' | grep -o 'Presentation reply.*sessionpanel.*' || echo "NO NOTIFICATION"
+click() { osascript -e "tell application \"System Events\" to click at {$1}" >/dev/null || echo "no click $1"; sleep 2; }
+click 446,140; picture 5-settings
+click 787,14; picture 6-menu; osascript -e 'tell application "System Events" to key code 53'; sleep 1
 ps -Ao pid,%cpu,rss,comm | grep '[S]essionPanel$'
 "/Applications/Session Panel.app/Contents/MacOS/SessionPanel" --check
 open "/Applications/Session Panel.app"; sleep 2; running "after opening it twice"; pgrep -x SessionPanel | wc -l
-cat "$HOME/Library/Application Support/SessionPanel/state.json" | head -40
+
+exe="/Applications/Session Panel.app/Contents/MacOS/SessionPanel"; login="$HOME/Library/LaunchAgents/io.github.idanazama.sessionpanel.plist"
+pkill -x SessionPanel; "$exe" --login on; plutil -lint "$login"; launchctl bootstrap "gui/$(id -u)" "$login"; sleep 6
+running "after a login"
+"$exe" --login off; [ -f "$login" ] && echo "LOGIN FILE STAYS"
 [ -f "$HOME/Library/Application Support/SessionPanel/error.log" ] && { echo "ERROR LOG:"; cat "$HOME/Library/Application Support/SessionPanel/error.log"; exit 1; }
 pgrep -x SessionPanel >/dev/null

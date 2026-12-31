@@ -151,7 +151,7 @@ static unsafe class Mac
         if (!FindCenter()) return "only inside of the app";
         Send(center, Sel("getNotificationSettingsWithCompletionHandler:"), Block((nint)(delegate* unmanaged<nint, nint, void>)&OnSettings));
         told.Wait(3000);
-        return permission switch { 0 => "not answered yet", 1 => "NOT ALLOWED", 2 => "allowed", -1 => "macOS did not say", var other => $"{other}" };
+        return permission switch { 0 => "not asked yet", 1 => "not allowed, or not answered yet", 2 => "allowed", -1 => "macOS did not say", var other => $"{other}" };
     }
 
     [UnmanagedCallersOnly] static void OnSettings(nint block, nint settings) { permission = Send(settings, Sel("authorizationStatus")); told.Set(); }

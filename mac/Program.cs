@@ -19,6 +19,7 @@ static class Program
     {
         if (args.Contains("--selftest")) return SelfTest.Run();
         if (args.Contains("--check")) return Check();
+        if (args is ["--login", var on]) { Mac.OpensAtLogin = on == "on"; return Mac.OpensAtLogin == (on == "on") ? 0 : 1; }
 #if !DEMO
         // macOS opens an app once. This is for a start in another way, such as from a terminal.
         using var single = new Mutex(true, "SessionPanel", out bool first);
