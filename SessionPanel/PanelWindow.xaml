@@ -338,6 +338,7 @@
           <TextBlock Text="Alerts" Style="{StaticResource Group}" Margin="14,4,14,2"/>
           <TextBlock Text="Notify me when a session waits" Margin="14,4,14,0"/>
           <Border Style="{StaticResource Choice}"><UniformGrid x:Name="NotifyChoice" Rows="1"/></Border>
+          <CheckBox x:Name="SoundSwitch" Style="{StaticResource Switch}" Content="Play a sound"/>
           <TextBlock Text="What shows" Style="{StaticResource Group}"/>
           <TextBlock Text="Keep unanswered questions for" Margin="14,4,14,0"/>
           <Border Style="{StaticResource Choice}"><UniformGrid x:Name="AskChoice" Rows="1"/></Border>

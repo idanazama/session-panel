@@ -16,7 +16,7 @@ if (-not $tools) { throw 'The Windows SDK is missing.' }
 
 if (Test-Path $out) { Remove-Item $out -Recurse }
 Invoke-Tool $DotNet @('publish', "$root\SessionPanel", '-c', 'Release', '-p:Store=true', '-o', $out)
-Copy-Item "$PSScriptRoot\Images" $out -Recurse
+Copy-Item "$PSScriptRoot\Images", "$PSScriptRoot\Sounds" $out -Recurse
 
 $version = (Get-Item "$out\SessionPanel.exe").VersionInfo
 $manifest = Get-Content "$PSScriptRoot\AppxManifest.xml" -Raw

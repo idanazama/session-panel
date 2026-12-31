@@ -300,6 +300,7 @@ public sealed class PanelState
     public double? Height { get; set; }
 
     public Notify Notify { get; set; } = Notify.Starred;
+    public bool Sound { get; set; } = true;
     public int AskDays { get; set; } = 7;
     public int DoneDays { get; set; } = 1;
     public Look Theme { get; set; }

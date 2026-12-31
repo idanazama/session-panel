@@ -269,10 +269,12 @@ public partial class PanelWindow : Window
     // Every session has a notification of its own. It stays in the notification center for as long as the session waits.
     void ShowAlerts(List<Row> fresh)
     {
+        bool sound = state.Sound; // once, also when several sessions begin to wait together
         foreach (var row in fresh)
         {
             var toast = new Windows.Data.Xml.Dom.XmlDocument();
-            toast.LoadXml($"""<toast activationType="protocol" launch="claude://claude.ai/epitaxy/{row.S.Id}"><visual><binding template="ToastGeneric"><text/><text/></binding></visual></toast>""");
+            toast.LoadXml($"""<toast activationType="protocol" launch="claude://claude.ai/epitaxy/{row.S.Id}"><visual><binding template="ToastGeneric"><text/><text/></binding></visual><audio {(sound ? "src=\"ms-appx:///Sounds/Waiting.wav\"" : "silent=\"true\"")}/></toast>""");
+            sound = false;
             var texts = toast.GetElementsByTagName("text");
             texts[0].InnerText = row.S.Title;
             texts[1].InnerText = row.Question!;
@@ -646,6 +648,12 @@ public partial class PanelWindow : Window
             button.Checked += (_, _) => { state.Color = palette.Name; state.Save(); Apply(); };
             ColorChoice.Children.Add(button);
         }
+#if STORE
+        SoundSwitch.IsChecked = state.Sound;
+        SoundSwitch.Click += (_, _) => { state.Sound = SoundSwitch.IsChecked == true; state.Save(); };
+#else
+        SoundSwitch.Visibility = Visibility.Collapsed; // Windows adds its own sound to a tray balloon, and a program cannot leave it out
+#endif
         TopSwitch.IsChecked = state.OnTop;
         TopSwitch.Click += (_, _) => { state.OnTop = TopSwitch.IsChecked == true; state.Save(); Apply(); };
         StartSwitch.Click += (_, _) => StartWithWindows(StartSwitch.IsChecked == true);
