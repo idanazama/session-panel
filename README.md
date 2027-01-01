@@ -6,9 +6,9 @@ See which Claude Code session needs you. A small window for Windows and Mac that
 
 If you work with many sessions in the Claude desktop app, it is easy to miss one that is waiting for your answer. This panel stays on top of your other windows and shows them all in one place.
 
-https://github.com/user-attachments/assets/b7e04520-6179-4d1f-8efa-ed346b2892f3
+https://github.com/user-attachments/assets/64ef7998-4da7-4526-8456-198b6d39cbe5
 
-Turn the sound on to hear the explanation. The sessions in the video are examples. If it does not play here, [open the file](docs/session-panel.mp4).
+The sessions in the videos are examples. There is also [a longer video with a voice](#every-feature-step-by-step) that explains every feature.
 
 ## What it does
 
@@ -21,6 +21,12 @@ Turn the sound on to hear the explanation. The sessions in the video are example
 - **Tells you** with a notification when a starred session starts to wait. The Store version and the Mac version also play a short sound. In the settings you can choose all sessions, or none.
 - **Folds** to a small label, for example "3 waiting".
 - Six colors, light and dark, three text sizes, any window size.
+
+### Every feature, step by step
+
+https://github.com/user-attachments/assets/b7e04520-6179-4d1f-8efa-ed346b2892f3
+
+Two minutes. Turn the sound on to hear the explanation. If it does not play here, [open the file](docs/session-panel.mp4).
 
 ## Install
 
